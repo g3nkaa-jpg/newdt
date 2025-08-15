@@ -1,0 +1,20 @@
+# Simple production-ish image
+FROM python:3.11-slim
+
+WORKDIR /app
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
+
+# Install dependencies
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Copy app
+COPY . .
+
+# Default port (cloud platforms often override via PORT env)
+ENV PORT=8080
+EXPOSE 8080
+
+# Run the Flask server (no code changes to gameplay/design)
+CMD ["python", "auth_server_local.py"]

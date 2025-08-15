@@ -1,0 +1,37 @@
+DOT GAME - PILNAS LOKALUS SETUP
+
+=== REIKALINGI PYTHON PACKAGES ===
+pip install psycopg2-binary
+pip install sendgrid
+
+=== DUOMENŲ BAZĖ ===
+1. Įdiekite PostgreSQL
+2. Sukurkite duomenų bazę
+3. Nustatykite environment variable:
+   export DATABASE_URL="postgresql://username:password@localhost:5432/database_name"
+
+=== EMAIL SIUNTIMAS ===
+1. Registruokitės SendGrid.com
+2. Sukurkite API Key
+3. Nustatykite environment variable:
+   export SENDGRID_API_KEY="your_sendgrid_api_key_here"
+
+=== PALEIDIMAS ===
+python auth-server.py
+
+Žaidimas bus prieinamas: http://localhost:5000
+
+=== ALTERNATYVA BE EMAIL ===
+Jei nenorite email funkcijos, galite naudoti:
+python server.py
+Žaidimas bus: http://localhost:8000 (be registracijos)
+
+=== FAILAI ZIP'E ===
+- auth-server.py - Serveris su email registracija
+- auth-game-complete.html - Žaidimas su registracija
+- complete-dot-game.html - Žaidimas be registracijos
+- index.html - Paprastas žaidimas
+- game.js - Žaidimo logika
+- styles.css - Stiliai
+- README.md - Detalios instrukcijos
+- setup_instructions.txt - Šis failas

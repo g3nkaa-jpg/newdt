@@ -1,0 +1,1510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Dot Game - Su Registracija ir Progreso Saugojimu</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNiIgaGVpZ2h0PSIxNiIgdmlld0JveD0iMCAwIDE2IDE2Ij4KICA8Y2lyY2xlIGN4PSI4IiBjeT0iOCIgcj0iNiIgZmlsbD0iIzAwMCIgc3Ryb2tlPSIjMzMzIiBzdHJva2Utd2lkdGg9IjEiLz4KPC9zdmc+">
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <style>
+    body {
+      background-color: #fff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+      flex-direction: column;
+      font-family: 'Press Start 2P', cursive;
+    }
+
+    /* Auth overlay */
+    #authOverlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0, 0, 0, 0.9);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+    }
+
+    .auth-container {
+      background-color: #fff;
+      border: 4px solid #000;
+      padding: 40px;
+      text-align: center;
+      box-shadow: 8px 8px 0 #000;
+      max-width: 400px;
+    }
+
+    .auth-title {
+      font-size: 24px;
+      margin-bottom: 30px;
+      color: #000;
+    }
+
+    .auth-form {
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+
+    .auth-input {
+      font-family: 'Press Start 2P', cursive;
+      font-size: 12px;
+      padding: 12px;
+      border: 3px solid #000;
+      background-color: #fff;
+      color: #000;
+      outline: none;
+    }
+
+    .auth-button {
+      font-family: 'Press Start 2P', cursive;
+      font-size: 14px;
+      padding: 15px 20px;
+      background-color: #44dd44;
+      color: #000;
+      border: 3px solid #000;
+      cursor: pointer;
+      transition: all 0.1s;
+      box-shadow: 3px 3px 0 #000;
+    }
+
+    .auth-button:hover {
+      background-color: #55ee55;
+      transform: translateY(-2px);
+      box-shadow: 5px 5px 0 #000;
+    }
+
+    .auth-button:active {
+      background-color: #33cc33;
+      transform: translateY(1px);
+      box-shadow: 2px 2px 0 #000;
+    }
+
+    .auth-button:disabled {
+      background-color: #ccc;
+      color: #888;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: 3px 3px 0 #000;
+    }
+
+    .auth-toggle {
+      color: #0066cc;
+      cursor: pointer;
+      text-decoration: underline;
+      font-size: 12px;
+      margin-top: 20px;
+    }
+
+    .auth-message {
+      font-size: 10px;
+      margin-top: 15px;
+      line-height: 1.4;
+    }
+
+    .auth-error {
+      color: #ff0000;
+    }
+
+    .auth-success {
+      color: #00aa00;
+    }
+
+    .auth-info {
+      color: #666;
+    }
+
+    /* Game UI - same as before but with user info */
+    #gameUI {
+      display: none;
+    }
+
+    #gameUI.show {
+      display: block;
+    }
+
+    #userPanel {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      background-color: rgba(255, 255, 255, 0.9);
+      border: 3px solid #000;
+      padding: 10px;
+      font-size: 10px;
+      z-index: 100;
+    }
+
+    #saveStatus {
+      position: fixed;
+      top: 20px;
+      left: 20px;
+      background-color: rgba(255, 255, 255, 0.9);
+      border: 3px solid #000;
+      padding: 10px;
+      font-size: 10px;
+      z-index: 100;
+    }
+
+    .saving {
+      color: #ff6600;
+    }
+
+    .saved {
+      color: #00aa00;
+    }
+
+    .error {
+      color: #ff0000;
+    }
+
+    #gameContainer {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+    }
+
+    #gameCanvas {
+      border: 4px solid #000;
+      image-rendering: pixelated;
+      background-color: #fff;
+    }
+
+    #balance {
+      font-size: 16px;
+      color: #000;
+      margin: 10px;
+      text-shadow: 1px 1px #fff;
+    }
+
+    #statusContainer {
+      position: absolute;
+      top: 50%;
+      left: 10px;
+      transform: translateY(-50%);
+      font-size: 12px;
+      color: #000;
+      text-shadow: 1px 1px #fff;
+      text-align: left;
+    }
+
+    #statusContainer div {
+      display: flex;
+      align-items: center;
+      margin-bottom: 5px;
+    }
+
+    #statusContainer span {
+      margin-right: 5px;
+    }
+
+    #energyBarContainer, #hpBarContainer {
+      width: 400px;
+      height: 16px;
+      border: 2px solid #000;
+      margin: 10px 0;
+      background-color: #fff;
+      position: relative;
+    }
+
+    #energyBar, #hpBar {
+      height: 100%;
+      background-color: #00ff00;
+      width: 100%;
+      transition: width 0.2s;
+    }
+
+    #hpBar {
+      background-color: #ff0000;
+    }
+
+    #targetBarContainer, #comboBarContainer, #xpBarContainer {
+      width: 16px;
+      height: 400px;
+      border: 2px solid #000;
+      margin-left: 10px;
+      background-color: #fff;
+      position: relative;
+    }
+
+    #comboBar, #xpBar {
+      width: 100%;
+      position: absolute;
+      bottom: 0;
+      transition: height 0.2s;
+    }
+
+    #comboBar {
+      background-color: #ff00ff;
+    }
+
+    #xpBar {
+      background-color: #0066ff;
+    }
+
+    .target {
+      width: 100%;
+      background-color: #000;
+      position: absolute;
+    }
+
+    .pixel-button {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 16px;
+      padding: 12px 16px;
+      background: #ffdd44;
+      color: #000000;
+      border: 3px solid #000000;
+      cursor: pointer;
+      width: 120px;
+      text-align: center;
+      position: relative;
+      transition: all 0.1s ease;
+      image-rendering: pixelated;
+      box-shadow: 
+        inset 2px 2px 0 #ffff77,
+        inset -2px -2px 0 #cc9900,
+        3px 3px 0 #000000;
+      border-radius: 0;
+    }
+
+    .pixel-button:hover {
+      background: #ffee55;
+      transform: translateY(-1px);
+      box-shadow: 
+        inset 2px 2px 0 #ffff88,
+        inset -2px -2px 0 #bb8800,
+        4px 4px 0 #000000;
+    }
+
+    .pixel-button:active {
+      background: #ddcc33;
+      transform: translateY(3px);
+      box-shadow: 
+        inset 2px 2px 0 #aa7700,
+        inset -2px -2px 0 #ffff66,
+        1px 1px 0 #000000;
+    }
+
+    .pixel-button:disabled {
+      background: #999999;
+      color: #555555;
+      cursor: not-allowed;
+      box-shadow: 
+        inset 2px 2px 0 #bbbbbb,
+        inset -2px -2px 0 #444444,
+        3px 3px 0 #000000;
+    }
+
+    .button-container {
+      display: flex;
+      align-items: center;
+      margin: 10px;
+    }
+
+    .button-info {
+      font-size: 12px;
+      color: #000;
+      margin-left: 10px;
+      text-shadow: 1px 1px #fff;
+    }
+
+    .upgrade-grid {
+      display: flex;
+      gap: 20px;
+      justify-content: center;
+      margin: 20px 0;
+    }
+
+    .upgrade-column {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    #successMessage, #failMessage {
+      position: absolute;
+      top: calc(50% + 80px);
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 32px;
+      text-shadow: 2px 2px #000;
+      display: none;
+    }
+
+    #successMessage {
+      color: #00ff00;
+    }
+
+    #failMessage {
+      color: #ff0000;
+    }
+
+    /* Inventory styles */
+    #inventoryButton {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 16px;
+      padding: 10px;
+      background: #ffdd44;
+      color: #000;
+      border: 3px solid #000;
+      cursor: pointer;
+      z-index: 1000;
+      font-family: 'Press Start 2P', monospace;
+      transition: all 0.1s;
+      box-shadow: 3px 3px 0 #000;
+    }
+
+    #inventoryButton:hover {
+      background: #ffee55;
+      transform: translateX(-50%) translateY(-1px);
+      box-shadow: 4px 4px 0 #000;
+    }
+
+    #inventoryButton.has-new::after {
+      content: "";
+      position: absolute;
+      top: -5px;
+      right: -5px;
+      width: 12px;
+      height: 12px;
+      background-color: #ff0000;
+      border-radius: 50%;
+      border: 2px solid #fff;
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.2); }
+      100% { transform: scale(1); }
+    }
+
+    #inventoryContainer {
+      display: none;
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background-color: rgba(0, 0, 0, 0.9);
+      border: 4px solid #000;
+      padding: 20px;
+      z-index: 1001;
+      width: 320px;
+    }
+
+    #inventoryGrid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      grid-gap: 10px;
+      margin-top: 10px;
+    }
+
+    .inventory-slot {
+      width: 50px;
+      height: 50px;
+      background-color: #333;
+      border: 2px solid #666;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      position: relative;
+      cursor: pointer;
+      transition: all 0.1s;
+    }
+
+    .inventory-slot:hover {
+      border-color: #999;
+      filter: brightness(1.5);
+    }
+
+    .inventory-item {
+      font-size: 20px;
+      position: relative;
+    }
+
+    .inventory-item-count {
+      position: absolute;
+      bottom: 2px;
+      right: 2px;
+      font-size: 8px;
+      color: white;
+      background-color: rgba(0, 0, 0, 0.7);
+      padding: 2px;
+      min-width: 10px;
+      text-align: center;
+    }
+
+    .inventory-title {
+      color: white;
+      text-align: center;
+      margin-bottom: 10px;
+      font-size: 16px;
+    }
+
+    .close-inventory {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      color: white;
+      cursor: pointer;
+      font-size: 16px;
+      width: 24px;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background-color: #333;
+      border: 2px solid #666;
+    }
+
+    .logout-button {
+      font-family: 'Press Start 2P', cursive;
+      font-size: 8px;
+      padding: 5px 8px;
+      background-color: #ff4444;
+      color: #fff;
+      border: 2px solid #000;
+      cursor: pointer;
+      margin-top: 5px;
+    }
+  </style>
+</head>
+<body>
+  <!-- Auth Overlay -->
+  <div id="authOverlay">
+    <div class="auth-container">
+      <div class="auth-title">DOT GAME</div>
+      
+      <!-- Login Form -->
+      <div id="loginForm" class="auth-form">
+        <input type="email" id="loginEmail" class="auth-input" placeholder="EL. PAŠTAS" maxlength="100">
+        <input type="password" id="loginPassword" class="auth-input" placeholder="SLAPTAŽODIS">
+        <button id="loginBtn" class="auth-button">PRISIJUNGTI</button>
+        <div class="auth-toggle" onclick="showRegisterForm()">Neturite paskyros? Registruokitės</div>
+        <div id="loginMessage" class="auth-message"></div>
+      </div>
+      
+      <!-- Register Form -->
+      <div id="registerForm" class="auth-form" style="display: none;">
+        <input type="email" id="registerEmail" class="auth-input" placeholder="EL. PAŠTAS" maxlength="100">
+        <input type="password" id="registerPassword" class="auth-input" placeholder="SLAPTAŽODIS">
+        <input type="password" id="confirmPassword" class="auth-input" placeholder="PAKARTOKITE SLAPTAŽODĮ">
+        <button id="registerBtn" class="auth-button">REGISTRUOTIS</button>
+        <div class="auth-toggle" onclick="showLoginForm()">Jau turite paskyrą? Prisijunkite</div>
+        <div id="registerMessage" class="auth-message"></div>
+        <button id="resendBtn" class="auth-button" style="display: none; background-color: #ffaa00; margin-top: 10px;" onclick="resendVerification()">SIŲSTI PATVIRTINIMĄ IŠ NAUJO</button>
+      </div>
+      
+      <!-- Email Verification Form -->
+      <div id="verificationForm" class="auth-form" style="display: none;">
+        <div class="auth-title" style="font-size: 16px; margin-bottom: 20px;">PATVIRTINKITE EL. PAŠTĄ</div>
+        <input type="text" id="verificationToken" class="auth-input" placeholder="PATVIRTINIMO KODAS">
+        <button id="verifyBtn" class="auth-button" onclick="verifyEmail()">PATVIRTINTI</button>
+        <div class="auth-toggle" onclick="showLoginForm()">Grįžti į prisijungimą</div>
+        <div class="auth-toggle" style="color: #ffaa00;" onclick="resendVerification()">Siųsti kodą iš naujo</div>
+        <div id="verificationMessage" class="auth-message"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game UI -->
+  <div id="gameUI">
+    <!-- User Panel -->
+    <div id="userPanel">
+      <div id="currentUser"></div>
+      <button class="logout-button" onclick="logout()">ATSIJUNGTI</button>
+    </div>
+
+    <!-- Save Status -->
+    <div id="saveStatus">Progress: Loading...</div>
+
+    <!-- Inventory Button -->
+    <button id="inventoryButton">INVENTORY</button>
+
+    <!-- Game Content -->
+    <div id="balance">10 DOT | ENERGY: 100/100</div>
+    
+    <div id="gameContainer">
+      <div id="statusContainer">
+        <div><span>⚔️</span>DMG: 1</div>
+        <div><span>💥</span>CRIT: 10%</div>
+        <div><span>🎯</span>ACCURACY: 65%</div>
+        <div><span>⏰</span>Recovery: 25.0s</div>
+        <div><span>⬆️</span>LVL: 1</div>
+      </div>
+
+      <div id="xpBarContainer">
+        <div id="xpBar"></div>
+      </div>
+
+      <canvas id="gameCanvas" width="400" height="400"></canvas>
+
+      <div id="targetBarContainer">
+        <div id="target1" class="target"></div>
+        <div id="target2" class="target"></div>
+        <div id="target3" class="target"></div>
+      </div>
+
+      <div id="comboBarContainer">
+        <div id="comboBar"></div>
+      </div>
+    </div>
+
+    <div id="energyBarContainer">
+      <div id="energyBar"></div>
+    </div>
+
+    <div id="hpBarContainer">
+      <div id="hpBar"></div>
+    </div>
+
+    <div class="upgrade-grid">
+      <div class="upgrade-column">
+        <div class="button-container">
+          <button id="damageButton" class="pixel-button">DMG +1</button>
+          <div class="button-info">COST: 10 DOT</div>
+        </div>
+        <div class="button-container">
+          <button id="critButton" class="pixel-button">CRIT +0.5%</button>
+          <div class="button-info">COST: 20 DOT</div>
+        </div>
+      </div>
+      <div class="upgrade-column">
+        <div class="button-container">
+          <button id="accuracyButton" class="pixel-button">ACCURACY +0.5%</button>
+          <div class="button-info">COST: 15 DOT</div>
+        </div>
+        <div class="button-container">
+          <button id="recoveryButton" class="pixel-button">RECOVERY -0.2s</button>
+          <div class="button-info">COST: 30 DOT</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="successMessage">SUCCESS!</div>
+    <div id="failMessage">FAILED!</div>
+
+    <!-- Inventory Container -->
+    <div id="inventoryContainer">
+      <div class="inventory-title">INVENTORY</div>
+      <div class="close-inventory" onclick="closeInventory()">×</div>
+      <div id="inventoryGrid"></div>
+    </div>
+  </div>
+
+  <script>
+    // Game state
+    let currentUser = null;
+    let gameState = {
+      dots: 10,
+      clickPower: 1,
+      damageCost: 10,
+      critChance: 0.10,
+      missChance: 0.35,
+      critCost: 20,
+      accuracyCost: 15,
+      recoveryCost: 30,
+      energyRecoveryTime: 25000,
+      energy: 100,
+      maxEnergy: 100,
+      comboCharge: 0,
+      isComboActive: false,
+      xp: 0,
+      level: 1,
+      xpToNextLevel: 550,
+      totalDamageDealt: 0,
+      lastDropAt: 0,
+      dotSize: 10,
+      dotMaxSize: 10.5,
+      inventory: []
+    };
+
+    // Game elements
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const balanceDisplay = document.getElementById('balance');
+    const statusContainer = document.getElementById('statusContainer');
+    const damageButton = document.getElementById('damageButton');
+    const critButton = document.getElementById('critButton');
+    const accuracyButton = document.getElementById('accuracyButton');
+    const recoveryButton = document.getElementById('recoveryButton');
+    const energyBar = document.getElementById('energyBar');
+    const comboBar = document.getElementById('comboBar');
+    const xpBar = document.getElementById('xpBar');
+    const hpBar = document.getElementById('hpBar');
+    const successMessage = document.getElementById('successMessage');
+    const failMessage = document.getElementById('failMessage');
+    const inventoryButton = document.getElementById('inventoryButton');
+    const inventoryContainer = document.getElementById('inventoryContainer');
+    const inventoryGrid = document.getElementById('inventoryGrid');
+    const saveStatus = document.getElementById('saveStatus');
+    const currentUserDisplay = document.getElementById('currentUser');
+
+    // Game mechanics
+    let damageNumbers = [];
+    let particles = [];
+    let autoRecoveryInterval;
+    let lastComboDecay = Date.now();
+    let lastClickTime = 0;
+    let animationId;
+    let mouseX = 0, mouseY = 0;
+    let isMouseDown = false;
+    let hasNewItems = false;
+
+    const dotX = canvas.width / 2;
+    const dotY = canvas.height / 2;
+    const INVENTORY_SIZE = 25;
+
+    const targets = [
+      { id: 'target1', range: [15, 35], color: '#00ff00' },
+      { id: 'target2', range: [45, 65], color: '#ffff00' },
+      { id: 'target3', range: [75, 95], color: '#ff0000' }
+    ];
+
+    const ITEM_TYPES = {
+      ENERGY_POTION: {
+        name: 'Energy Potion',
+        description: 'Restores 25 energy',
+        rarity: 'common',
+        color: '#00ff00',
+        symbol: '🧪',
+        effect: () => { gameState.energy = Math.min(gameState.maxEnergy, gameState.energy + 25); }
+      },
+      DOT_COIN: {
+        name: 'Dot Coin',
+        description: 'Adds 5 dots',
+        rarity: 'common',
+        color: '#ffff00',
+        symbol: '🪙',
+        effect: () => { gameState.dots += 5; }
+      },
+      DAMAGE_CRYSTAL: {
+        name: 'Damage Crystal',
+        description: 'Permanently increases damage by 1',
+        rarity: 'rare',
+        color: '#ff0000',
+        symbol: '💎',
+        effect: () => { gameState.clickPower += 1; }
+      },
+      CRIT_SHARD: {
+        name: 'Crit Shard',
+        description: 'Permanently increases crit chance by 1%',
+        rarity: 'rare',
+        color: '#ff00ff',
+        symbol: '✨',
+        effect: () => { gameState.critChance += 0.01; }
+      },
+      ACCURACY_LENS: {
+        name: 'Accuracy Lens',
+        description: 'Permanently increases accuracy by 2%',
+        rarity: 'uncommon',
+        color: '#00ffff',
+        symbol: '🔍',
+        effect: () => { gameState.missChance = Math.max(0, gameState.missChance - 0.02); }
+      }
+    };
+
+    // Auth functions
+    async function login() {
+      const email = document.getElementById('loginEmail').value.trim();
+      const password = document.getElementById('loginPassword').value;
+      const messageEl = document.getElementById('loginMessage');
+      const loginBtn = document.getElementById('loginBtn');
+
+      if (!email || !password) {
+        showMessage(messageEl, 'Užpildykite visus laukus', 'auth-error');
+        return;
+      }
+
+      loginBtn.disabled = true;
+      showMessage(messageEl, 'Prisijungiama...', 'auth-info');
+
+      try {
+        const response = await fetch('/api/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password })
+        });
+
+        const data = await response.json();
+
+        if (response.ok) {
+          currentUser = { email: data.email, id: data.id };
+          await loadGameProgress();
+          startGame();
+        } else {
+          showMessage(messageEl, data.error || 'Prisijungimo klaida', 'auth-error');
+        }
+      } catch (error) {
+        showMessage(messageEl, 'Serverio klaida', 'auth-error');
+      } finally {
+        loginBtn.disabled = false;
+      }
+    }
+
+    async function register() {
+      const email = document.getElementById('registerEmail').value.trim();
+      const password = document.getElementById('registerPassword').value;
+      const confirmPassword = document.getElementById('confirmPassword').value;
+      const messageEl = document.getElementById('registerMessage');
+      const registerBtn = document.getElementById('registerBtn');
+
+      if (!email || !password || !confirmPassword) {
+        showMessage(messageEl, 'Užpildykite visus laukus', 'auth-error');
+        return;
+      }
+
+      if (!email.includes('@') || !email.includes('.')) {
+        showMessage(messageEl, 'Neteisingas el. pašto formatas', 'auth-error');
+        return;
+      }
+
+      if (password.length < 6) {
+        showMessage(messageEl, 'Slaptažodis turi būti bent 6 simbolių', 'auth-error');
+        return;
+      }
+
+      if (password !== confirmPassword) {
+        showMessage(messageEl, 'Slaptažodžiai nesutampa', 'auth-error');
+        return;
+      }
+
+      registerBtn.disabled = true;
+      showMessage(messageEl, 'Registruojamasi...', 'auth-info');
+
+      try {
+        const response = await fetch('/api/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password })
+        });
+
+        const data = await response.json();
+
+        if (response.ok) {
+          if (data.manual_token) {
+            showMessage(messageEl, data.message, 'auth-success');
+            document.getElementById('verificationToken').value = data.manual_token;
+          } else {
+            showMessage(messageEl, 'Registracija sėkminga! Patikrinkite el. paštą.', 'auth-success');
+          }
+          document.getElementById('resendBtn').style.display = 'block';
+          setTimeout(() => showVerificationForm(), 2000);
+        } else {
+          showMessage(messageEl, data.error || 'Registracijos klaida', 'auth-error');
+        }
+      } catch (error) {
+        showMessage(messageEl, 'Serverio klaida', 'auth-error');
+      } finally {
+        registerBtn.disabled = false;
+      }
+    }
+
+    async function logout() {
+      await saveGameProgress();
+      currentUser = null;
+      document.getElementById('authOverlay').style.display = 'flex';
+      document.getElementById('gameUI').classList.remove('show');
+      clearInterval(autoRecoveryInterval);
+      if (animationId) cancelAnimationFrame(animationId);
+    }
+
+    function showLoginForm() {
+      document.getElementById('loginForm').style.display = 'block';
+      document.getElementById('registerForm').style.display = 'none';
+      document.getElementById('verificationForm').style.display = 'none';
+      clearMessages();
+    }
+
+    function showRegisterForm() {
+      document.getElementById('loginForm').style.display = 'none';
+      document.getElementById('registerForm').style.display = 'block';
+      document.getElementById('verificationForm').style.display = 'none';
+      clearMessages();
+    }
+
+    function showVerificationForm() {
+      document.getElementById('loginForm').style.display = 'none';
+      document.getElementById('registerForm').style.display = 'none';
+      document.getElementById('verificationForm').style.display = 'block';
+    }
+
+    async function resendVerification() {
+      const email = document.getElementById('registerEmail').value.trim();
+      if (!email) {
+        alert('Pirmiau užregistruokite paskyrą');
+        return;
+      }
+
+      try {
+        const response = await fetch('/api/resend-verification', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email })
+        });
+
+        const data = await response.json();
+        
+        if (response.ok) {
+          if (data.manual_token) {
+            showMessage(document.getElementById('verificationMessage'), data.message, 'auth-success');
+            document.getElementById('verificationToken').value = data.manual_token;
+          } else {
+            showMessage(document.getElementById('registerMessage'), 'Patvirtinimo kodas išsiųstas iš naujo!', 'auth-success');
+          }
+        } else {
+          showMessage(document.getElementById('registerMessage'), data.error || 'Klaida siunčiant kodą', 'auth-error');
+        }
+      } catch (error) {
+        showMessage(document.getElementById('registerMessage'), 'Serverio klaida', 'auth-error');
+      }
+    }
+
+    async function verifyEmail() {
+      const token = document.getElementById('verificationToken').value.trim();
+      const messageEl = document.getElementById('verificationMessage');
+      const verifyBtn = document.getElementById('verifyBtn');
+
+      if (!token) {
+        showMessage(messageEl, 'Įveskite patvirtinimo kodą', 'auth-error');
+        return;
+      }
+
+      verifyBtn.disabled = true;
+      showMessage(messageEl, 'Tikrinama...', 'auth-info');
+
+      try {
+        const response = await fetch('/api/verify-email', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token })
+        });
+
+        const data = await response.json();
+
+        if (response.ok) {
+          showMessage(messageEl, 'Patvirtinta! Galite prisijungti.', 'auth-success');
+          setTimeout(() => showLoginForm(), 2000);
+        } else {
+          showMessage(messageEl, data.error || 'Neteisingas kodas', 'auth-error');
+        }
+      } catch (error) {
+        showMessage(messageEl, 'Serverio klaida', 'auth-error');
+      } finally {
+        verifyBtn.disabled = false;
+      }
+    }
+
+    function showMessage(element, text, className) {
+      element.textContent = text;
+      element.className = `auth-message ${className}`;
+    }
+
+    function clearMessages() {
+      document.getElementById('loginMessage').textContent = '';
+      document.getElementById('registerMessage').textContent = '';
+      if (document.getElementById('verificationMessage')) {
+        document.getElementById('verificationMessage').textContent = '';
+      }
+    }
+
+    // Database functions
+    async function saveGameProgress() {
+      if (!currentUser) return;
+
+      try {
+        setSaveStatus('saving', 'Saving...');
+        
+        const response = await fetch('/api/save-progress', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            userId: currentUser.id,
+            gameData: gameState
+          })
+        });
+
+        if (response.ok) {
+          setSaveStatus('saved', 'Saved!');
+          setTimeout(() => setSaveStatus('', 'Auto-save ON'), 2000);
+        } else {
+          setSaveStatus('error', 'Save Error!');
+        }
+      } catch (error) {
+        setSaveStatus('error', 'Save Error!');
+      }
+    }
+
+    async function loadGameProgress() {
+      if (!currentUser) return;
+
+      try {
+        setSaveStatus('saving', 'Loading...');
+        
+        const response = await fetch(`/api/load-progress/${currentUser.id}`);
+        
+        if (response.ok) {
+          const data = await response.json();
+          if (data.gameData) {
+            gameState = { ...gameState, ...data.gameData };
+            setSaveStatus('saved', 'Loaded!');
+          } else {
+            setSaveStatus('saved', 'New Game!');
+          }
+        } else {
+          setSaveStatus('error', 'Load Error!');
+        }
+        
+        setTimeout(() => setSaveStatus('', 'Auto-save ON'), 2000);
+      } catch (error) {
+        setSaveStatus('error', 'Load Error!');
+      }
+    }
+
+    function setSaveStatus(className, text) {
+      saveStatus.className = className;
+      saveStatus.textContent = `Progress: ${text}`;
+    }
+
+    function startGame() {
+      document.getElementById('authOverlay').style.display = 'none';
+      document.getElementById('gameUI').classList.add('show');
+      currentUserDisplay.textContent = `User: ${currentUser.email}`;
+      
+      initGame();
+      
+      // Auto-save every 30 seconds
+      setInterval(saveGameProgress, 30000);
+    }
+
+    // Game functions
+    function initGame() {
+      updateDisplay();
+      updateTargets();
+      updateEnergyBar();
+      updateComboBar();
+      updateXPBar();
+      initializeInventory();
+      
+      if (autoRecoveryInterval) clearInterval(autoRecoveryInterval);
+      autoRecoveryInterval = setInterval(autoRecover, 1000);
+      
+      if (animationId) cancelAnimationFrame(animationId);
+      gameLoop();
+      
+      setupEventListeners();
+    }
+
+    function setupEventListeners() {
+      canvas.addEventListener('mousedown', handleMouseDown);
+      canvas.addEventListener('mouseup', handleMouseUp);
+      canvas.addEventListener('mousemove', handleMouseMove);
+      canvas.addEventListener('mouseleave', handleMouseLeave);
+      
+      canvas.addEventListener('touchstart', handleTouchStart);
+      canvas.addEventListener('touchend', handleTouchEnd);
+      canvas.addEventListener('touchmove', handleTouchMove);
+      
+      damageButton.addEventListener('click', buyDamage);
+      critButton.addEventListener('click', buyCrit);
+      accuracyButton.addEventListener('click', buyAccuracy);
+      recoveryButton.addEventListener('click', buyRecovery);
+      
+      inventoryButton.addEventListener('click', toggleInventory);
+      
+      canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+    }
+
+    function handleMouseDown(e) {
+      isMouseDown = true;
+      handleClick(e);
+    }
+
+    function handleMouseUp(e) {
+      isMouseDown = false;
+    }
+
+    function handleMouseMove(e) {
+      const rect = canvas.getBoundingClientRect();
+      mouseX = e.clientX - rect.left;
+      mouseY = e.clientY - rect.top;
+    }
+
+    function handleMouseLeave(e) {
+      isMouseDown = false;
+    }
+
+    function handleTouchStart(e) {
+      e.preventDefault();
+      const touch = e.touches[0];
+      const rect = canvas.getBoundingClientRect();
+      mouseX = touch.clientX - rect.left;
+      mouseY = touch.clientY - rect.top;
+      isMouseDown = true;
+      handleClick(e);
+    }
+
+    function handleTouchEnd(e) {
+      e.preventDefault();
+      isMouseDown = false;
+    }
+
+    function handleTouchMove(e) {
+      e.preventDefault();
+      const touch = e.touches[0];
+      const rect = canvas.getBoundingClientRect();
+      mouseX = touch.clientX - rect.left;
+      mouseY = touch.clientY - rect.top;
+    }
+
+    function handleClick(e) {
+      if (gameState.energy <= 0) return;
+      
+      const rect = canvas.getBoundingClientRect();
+      const clickX = e.clientX ? e.clientX - rect.left : mouseX;
+      const clickY = e.clientY ? e.clientY - rect.top : mouseY;
+      
+      const distance = Math.sqrt((clickX - dotX) ** 2 + (clickY - dotY) ** 2);
+      
+      if (distance <= gameState.dotSize) {
+        const now = Date.now();
+        if (now - lastClickTime > 100) {
+          performAttack(clickX, clickY);
+          lastClickTime = now;
+        }
+      }
+    }
+
+    function performAttack(clickX, clickY) {
+      gameState.energy--;
+      
+      if (Math.random() < gameState.missChance) {
+        showDamageNumber(clickX, clickY, 'MISS', '#888');
+        showGameMessage(failMessage, 'FAILED!');
+        createParticles(clickX, clickY, '#888', 3);
+        updateDisplay();
+        updateEnergyBar();
+        return;
+      }
+      
+      let damage = gameState.clickPower;
+      let isCrit = Math.random() < gameState.critChance;
+      
+      if (isCrit) {
+        damage *= 2;
+      }
+      
+      if (gameState.isComboActive) {
+        damage = Math.floor(damage * 1.5);
+      }
+      
+      gameState.xp += damage;
+      gameState.totalDamageDealt += damage;
+      gameState.dots += damage;
+      
+      checkLevelUp();
+      
+      gameState.comboCharge = Math.min(100, gameState.comboCharge + 10);
+      if (gameState.comboCharge >= 100 && !gameState.isComboActive) {
+        gameState.isComboActive = true;
+        gameState.comboCharge = 100;
+      }
+      lastComboDecay = Date.now();
+      
+      checkForDrops(damage);
+      updateDotSize();
+      
+      const color = isCrit ? '#ff0000' : '#000';
+      const text = isCrit ? `${damage} CRIT!` : damage.toString();
+      showDamageNumber(clickX, clickY, text, color);
+      showGameMessage(successMessage, 'SUCCESS!');
+      
+      const particleColor = isCrit ? '#ff0000' : '#00ff00';
+      createParticles(clickX, clickY, particleColor, isCrit ? 8 : 5);
+      
+      updateDisplay();
+      updateEnergyBar();
+      updateComboBar();
+      updateXPBar();
+      updateTargets();
+    }
+
+    function updateDotSize() {
+      const growth = Math.min(gameState.dots / 100, 100);
+      gameState.dotMaxSize = 10.5 + growth;
+      gameState.dotSize = Math.min(gameState.dotMaxSize, gameState.dotSize + 0.01);
+    }
+
+    function checkForDrops(damage) {
+      const dropThreshold = 100;
+      const currentThreshold = Math.floor(gameState.totalDamageDealt / dropThreshold);
+      const lastThreshold = Math.floor(gameState.lastDropAt / dropThreshold);
+      
+      if (currentThreshold > lastThreshold) {
+        const itemTypes = Object.keys(ITEM_TYPES);
+        const randomType = itemTypes[Math.floor(Math.random() * itemTypes.length)];
+        addItemToInventory(randomType);
+        gameState.lastDropAt = gameState.totalDamageDealt;
+      }
+    }
+
+    function addItemToInventory(itemType) {
+      const existingItem = gameState.inventory.find(item => item.type === itemType);
+      
+      if (existingItem) {
+        existingItem.count++;
+      } else if (gameState.inventory.length < INVENTORY_SIZE) {
+        gameState.inventory.push({
+          type: itemType,
+          count: 1
+        });
+      }
+      
+      hasNewItems = true;
+      updateInventoryButton();
+      updateInventoryDisplay();
+    }
+
+    function checkLevelUp() {
+      while (gameState.xp >= gameState.xpToNextLevel) {
+        gameState.xp -= gameState.xpToNextLevel;
+        gameState.level++;
+        gameState.xpToNextLevel = Math.floor(gameState.xpToNextLevel * 1.2);
+        
+        gameState.maxEnergy += 10;
+        gameState.energy = gameState.maxEnergy;
+        
+        showGameMessage(successMessage, `LEVEL UP! ${gameState.level}`);
+      }
+    }
+
+    function showDamageNumber(x, y, text, color) {
+      damageNumbers.push({
+        x: x,
+        y: y,
+        text: text,
+        color: color,
+        life: 60,
+        maxLife: 60
+      });
+    }
+
+    function createParticles(x, y, color, count) {
+      for (let i = 0; i < count; i++) {
+        particles.push({
+          x: x,
+          y: y,
+          vx: (Math.random() - 0.5) * 4,
+          vy: (Math.random() - 0.5) * 4,
+          color: color,
+          life: 30,
+          maxLife: 30,
+          size: Math.random() * 3 + 1
+        });
+      }
+    }
+
+    function showGameMessage(element, text) {
+      element.textContent = text;
+      element.style.display = 'block';
+      setTimeout(() => {
+        element.style.display = 'none';
+      }, 1000);
+    }
+
+    function autoRecover() {
+      if (gameState.energy < gameState.maxEnergy) {
+        const recoveryAmount = Math.floor(gameState.maxEnergy / (gameState.energyRecoveryTime / 1000));
+        gameState.energy = Math.min(gameState.maxEnergy, gameState.energy + recoveryAmount);
+        updateDisplay();
+        updateEnergyBar();
+      }
+      
+      if (Date.now() - lastComboDecay > 2000 && gameState.comboCharge > 0) {
+        gameState.comboCharge = Math.max(0, gameState.comboCharge - 5);
+        if (gameState.comboCharge < 100) {
+          gameState.isComboActive = false;
+        }
+        updateComboBar();
+        lastComboDecay = Date.now();
+      }
+    }
+
+    // Upgrade functions
+    function buyDamage() {
+      if (gameState.dots >= gameState.damageCost) {
+        gameState.dots -= gameState.damageCost;
+        gameState.clickPower++;
+        gameState.damageCost = Math.floor(gameState.damageCost * 1.2);
+        updateDisplay();
+        saveGameProgress();
+      }
+    }
+
+    function buyCrit() {
+      if (gameState.dots >= gameState.critCost) {
+        gameState.dots -= gameState.critCost;
+        gameState.critChance += 0.005;
+        gameState.critCost = Math.floor(gameState.critCost * 1.3);
+        updateDisplay();
+        saveGameProgress();
+      }
+    }
+
+    function buyAccuracy() {
+      if (gameState.dots >= gameState.accuracyCost) {
+        gameState.dots -= gameState.accuracyCost;
+        gameState.missChance = Math.max(0, gameState.missChance - 0.005);
+        gameState.accuracyCost = Math.floor(gameState.accuracyCost * 1.25);
+        updateDisplay();
+        saveGameProgress();
+      }
+    }
+
+    function buyRecovery() {
+      if (gameState.dots >= gameState.recoveryCost) {
+        gameState.dots -= gameState.recoveryCost;
+        gameState.energyRecoveryTime = Math.max(1000, gameState.energyRecoveryTime - 200);
+        gameState.recoveryCost = Math.floor(gameState.recoveryCost * 1.4);
+        updateDisplay();
+        saveGameProgress();
+      }
+    }
+
+    // Display functions
+    function updateDisplay() {
+      balanceDisplay.textContent = `${gameState.dots} DOT | ENERGY: ${gameState.energy}/${gameState.maxEnergy}`;
+      
+      const statusDivs = statusContainer.querySelectorAll('div');
+      statusDivs[0].innerHTML = `<span>⚔️</span>DMG: ${gameState.clickPower}`;
+      statusDivs[1].innerHTML = `<span>💥</span>CRIT: ${Math.round(gameState.critChance * 100)}%`;
+      statusDivs[2].innerHTML = `<span>🎯</span>ACCURACY: ${Math.round((1 - gameState.missChance) * 100)}%`;
+      statusDivs[3].innerHTML = `<span>⏰</span>Recovery: ${(gameState.energyRecoveryTime / 1000).toFixed(1)}s`;
+      statusDivs[4].innerHTML = `<span>⬆️</span>LVL: ${gameState.level}`;
+      
+      updateButtons();
+    }
+
+    function updateButtons() {
+      damageButton.textContent = `DMG +1`;
+      damageButton.nextElementSibling.textContent = `COST: ${gameState.damageCost} DOT`;
+      damageButton.disabled = gameState.dots < gameState.damageCost;
+      
+      critButton.textContent = `CRIT +0.5%`;
+      critButton.nextElementSibling.textContent = `COST: ${gameState.critCost} DOT`;
+      critButton.disabled = gameState.dots < gameState.critCost;
+      
+      accuracyButton.textContent = `ACCURACY +0.5%`;
+      accuracyButton.nextElementSibling.textContent = `COST: ${gameState.accuracyCost} DOT`;
+      accuracyButton.disabled = gameState.dots < gameState.accuracyCost;
+      
+      recoveryButton.textContent = `RECOVERY -0.2s`;
+      recoveryButton.nextElementSibling.textContent = `COST: ${gameState.recoveryCost} DOT`;
+      recoveryButton.disabled = gameState.dots < gameState.recoveryCost;
+    }
+
+    function updateEnergyBar() {
+      const percentage = (gameState.energy / gameState.maxEnergy) * 100;
+      energyBar.style.width = `${percentage}%`;
+      
+      if (percentage > 50) {
+        energyBar.style.backgroundColor = '#00ff00';
+      } else if (percentage > 25) {
+        energyBar.style.backgroundColor = '#ffff00';
+      } else {
+        energyBar.style.backgroundColor = '#ff0000';
+      }
+    }
+
+    function updateComboBar() {
+      const percentage = gameState.comboCharge;
+      comboBar.style.height = `${percentage}%`;
+      
+      if (gameState.isComboActive) {
+        comboBar.style.backgroundColor = '#ff00ff';
+      } else {
+        comboBar.style.backgroundColor = '#800080';
+      }
+    }
+
+    function updateXPBar() {
+      const percentage = (gameState.xp / gameState.xpToNextLevel) * 100;
+      xpBar.style.height = `${percentage}%`;
+    }
+
+    function updateTargets() {
+      targets.forEach(target => {
+        const element = document.getElementById(target.id);
+        const [min, max] = target.range;
+        const height = max - min;
+        element.style.height = `${height}%`;
+        element.style.bottom = `${min}%`;
+        element.style.backgroundColor = target.color;
+      });
+    }
+
+    // Inventory functions
+    function initializeInventory() {
+      inventoryGrid.innerHTML = '';
+      for (let i = 0; i < INVENTORY_SIZE; i++) {
+        const slot = document.createElement('div');
+        slot.className = 'inventory-slot';
+        slot.dataset.index = i;
+        slot.addEventListener('click', () => useItem(i));
+        inventoryGrid.appendChild(slot);
+      }
+      updateInventoryDisplay();
+    }
+
+    function updateInventoryDisplay() {
+      const slots = inventoryGrid.querySelectorAll('.inventory-slot');
+      
+      slots.forEach((slot, index) => {
+        slot.innerHTML = '';
+        
+        if (index < gameState.inventory.length) {
+          const item = gameState.inventory[index];
+          const itemType = ITEM_TYPES[item.type];
+          
+          const itemElement = document.createElement('div');
+          itemElement.className = 'inventory-item';
+          itemElement.style.color = itemType.color;
+          itemElement.textContent = itemType.symbol;
+          
+          const countElement = document.createElement('div');
+          countElement.className = 'inventory-item-count';
+          countElement.textContent = item.count;
+          
+          itemElement.appendChild(countElement);
+          slot.appendChild(itemElement);
+          
+          slot.title = `${itemType.name}\n${itemType.description}`;
+        }
+      });
+    }
+
+    function useItem(index) {
+      if (index < gameState.inventory.length) {
+        const item = gameState.inventory[index];
+        const itemType = ITEM_TYPES[item.type];
+        
+        itemType.effect();
+        
+        item.count--;
+        
+        if (item.count <= 0) {
+          gameState.inventory.splice(index, 1);
+        }
+        
+        updateInventoryDisplay();
+        updateDisplay();
+        updateEnergyBar();
+        saveGameProgress();
+      }
+    }
+
+    function toggleInventory() {
+      const isVisible = inventoryContainer.style.display === 'block';
+      inventoryContainer.style.display = isVisible ? 'none' : 'block';
+      
+      if (!isVisible) {
+        hasNewItems = false;
+        updateInventoryButton();
+      }
+    }
+
+    function closeInventory() {
+      inventoryContainer.style.display = 'none';
+      hasNewItems = false;
+      updateInventoryButton();
+    }
+
+    function updateInventoryButton() {
+      if (hasNewItems) {
+        inventoryButton.classList.add('has-new');
+      } else {
+        inventoryButton.classList.remove('has-new');
+      }
+    }
+
+    // Game loop
+    function gameLoop() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      
+      ctx.fillStyle = '#000';
+      ctx.beginPath();
+      ctx.arc(dotX, dotY, gameState.dotSize, 0, Math.PI * 2);
+      ctx.fill();
+      
+      for (let i = damageNumbers.length - 1; i >= 0; i--) {
+        const dmg = damageNumbers[i];
+        dmg.life--;
+        dmg.y -= 2;
+        
+        const alpha = dmg.life / dmg.maxLife;
+        ctx.fillStyle = dmg.color + Math.floor(alpha * 255).toString(16).padStart(2, '0');
+        ctx.font = '12px "Press Start 2P"';
+        ctx.fillText(dmg.text, dmg.x - 20, dmg.y);
+        
+        if (dmg.life <= 0) {
+          damageNumbers.splice(i, 1);
+        }
+      }
+      
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const particle = particles[i];
+        particle.life--;
+        particle.x += particle.vx;
+        particle.y += particle.vy;
+        particle.vy += 0.1;
+        
+        const alpha = particle.life / particle.maxLife;
+        ctx.fillStyle = particle.color + Math.floor(alpha * 255).toString(16).padStart(2, '0');
+        ctx.beginPath();
+        ctx.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2);
+        ctx.fill();
+        
+        if (particle.life <= 0) {
+          particles.splice(i, 1);
+        }
+      }
+      
+      animationId = requestAnimationFrame(gameLoop);
+    }
+
+    // Event listeners
+    document.getElementById('loginBtn').addEventListener('click', login);
+    document.getElementById('registerBtn').addEventListener('click', register);
+
+    // Handle Enter key
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && document.getElementById('authOverlay').style.display !== 'none') {
+        if (document.getElementById('loginForm').style.display !== 'none') {
+          login();
+        } else {
+          register();
+        }
+      }
+    });
+
+    // Save before unload
+    window.addEventListener('beforeunload', () => {
+      if (currentUser) {
+        saveGameProgress();
+      }
+    });
+
+    // Initialize app
+    document.getElementById('authOverlay').style.display = 'flex';
+  </script>
+</body>
+</html>

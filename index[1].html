@@ -1,0 +1,2654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Dot Game</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <style>
+      body {
+          background-color: #fff;
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          height: 100vh;
+          margin: 0;
+          flex-direction: column;
+          font-family: 'Press Start 2P', cursive;
+      }
+      #gameContainer {
+          display: flex;
+          flex-direction: row;
+          align-items: center;
+      }
+      #gameCanvas {
+          border: 4px solid #000;
+          image-rendering: pixelated;
+          background-color: #fff;
+      }
+      #balance {
+          font-size: 16px;
+          color: #000;
+          margin: 10px;
+          text-shadow: 1px 1px #fff;
+      }
+      #energyBarContainer {
+          width: 400px;
+          height: 16px;
+          border: 2px solid #000;
+          margin-bottom: 10px;
+          background-color: #fff;
+          position: relative;
+      }
+      #energyBar {
+          height: 100%;
+          background-color: #00ff00;
+          width: 100%;
+          transition: width 0.2s;
+      }
+      #energyRecoveryContainer {
+          display: flex;
+          align-items: center;
+          margin-bottom: 5px;
+          font-size: 12px;
+          color: #000;
+          text-shadow: 1px 1px #fff;
+      }
+      #energyRecoveryBar {
+          width: 60px;
+          height: 8px;
+          border: 1px solid #000;
+          margin-left: 8px;
+          background-color: #8B4513;
+          position: relative;
+          overflow: hidden;
+      }
+      #energyRecoveryProgress {
+          height: 100%;
+          width: 0%;
+          background: linear-gradient(90deg, #8B4513 0%, #DAA520 50%, #00ff00 100%);
+          transition: width 0.1s linear;
+      }
+      #energyRecoveryTime {
+          margin-left: 5px;
+          font-size: 10px;
+      }
+      
+      /* PvP CSS stiliai */
+      .pvp-window {
+          background-color: #220022;
+          border: 3px solid #ff4444;
+      }
+      
+      .pvp-button {
+          background-color: #ff4444 !important;
+          color: white !important;
+      }
+      
+      .pvp-info {
+          font-family: 'Press Start 2P', monospace;
+          font-size: 12px;
+          color: #ff4444;
+          text-align: center;
+          margin-bottom: 15px;
+      }
+      
+      .pvp-details {
+          font-family: 'Press Start 2P', monospace;
+          font-size: 8px;
+          color: #ffaaaa;
+          margin-bottom: 8px;
+          text-align: left;
+      }
+      
+      .pvp-search-btn {
+          background-color: #ff4444 !important;
+          color: white !important;
+          width: 100%;
+          margin-top: 15px;
+      }
+      
+      #pvpTimer {
+          font-family: 'Press Start 2P', monospace;
+          font-size: 14px;
+          color: #ff4444;
+          text-align: center;
+          margin-bottom: 15px;
+          font-weight: bold;
+      }
+      
+      #pvpEnemyStats, #pvpYourStats {
+          background-color: #111;
+          border: 2px solid #444;
+          padding: 10px;
+          margin-bottom: 10px;
+          font-family: 'Press Start 2P', monospace;
+          font-size: 10px;
+      }
+      
+      #pvpEnemyStats {
+          color: #ff4444;
+      }
+      
+      #pvpYourStats {
+          color: #44ff44;
+      }
+      
+      .pvp-battle-info {
+          font-family: 'Press Start 2P', monospace;
+          font-size: 10px;
+          color: #ffaa00;
+          text-align: center;
+          margin-top: 15px;
+      }
+      
+      #pvpResult {
+          text-align: center;
+      }
+      
+      #pvpResultText {
+          font-family: 'Press Start 2P', monospace;
+          font-size: 16px;
+          color: #44ff44;
+          margin-bottom: 20px;
+      }
+
+      #statusContainer {
+          position: absolute;
+          top: 50%;
+          left: 10px;
+          transform: translateY(-50%);
+          font-size: 12px;
+          color: #000;
+          text-shadow: 1px 1px #fff;
+          text-align: left;
+      }
+      #statusContainer div {
+          display: flex;
+          align-items: center;
+          margin-bottom: 5px;
+      }
+      #statusContainer span {
+          margin-right: 5px;
+      }
+      #targetBarContainer {
+          width: 16px;
+          height: 400px;
+          border: 2px solid #000;
+          margin-left: 10px;
+          background-color: #fff;
+          position: relative;
+      }
+      #comboBarContainer {
+          width: 16px;
+          height: 400px;
+          border: 2px solid #000;
+          margin-left: 10px;
+          background-color: #fff;
+          position: relative;
+      }
+      #comboBar {
+          width: 100%;
+          background-color: #ff00ff;
+          position: absolute;
+          bottom: 0;
+          transition: height 0.2s;
+      }
+      .target {
+          width: 100%;
+          background-color: #000;
+          position: absolute;
+      }
+      .button-container {
+          display: flex;
+          align-items: center;
+          margin: 4px;
+      }
+      .pixel-button {
+          font-family: 'Press Start 2P', monospace;
+          font-size: 20px;
+          padding: 12px 16px;
+          background: #ffdd44;
+          color: #000000;
+          border: 3px solid #000000;
+          cursor: pointer;
+          width: 60px;
+          text-align: center;
+          position: relative;
+          top: 0;
+          transition: all 0.1s ease;
+          image-rendering: pixelated;
+          
+          /* Pixel art 3D effect geltona */
+          box-shadow: 
+              inset 2px 2px 0 #ffff77,
+              inset -2px -2px 0 #cc9900,
+              3px 3px 0 #000000;
+              
+          /* Pixel border effect */
+          border-radius: 0;
+      }
+
+      .pixel-button:hover {
+          background: #ffee55;
+          transform: translateY(-1px);
+          box-shadow: 
+              inset 2px 2px 0 #ffff88,
+              inset -2px -2px 0 #bb8800,
+              4px 4px 0 #000000;
+      }
+
+      .pixel-button:active {
+          background: #ddcc33;
+          transform: translateY(3px);
+          box-shadow: 
+              inset 2px 2px 0 #aa7700,
+              inset -2px -2px 0 #ffff66,
+              1px 1px 0 #000000;
+      }
+
+      .pixel-button:disabled {
+          background: #999999;
+          color: #555555;
+          cursor: not-allowed;
+          box-shadow: 
+              inset 2px 2px 0 #bbbbbb,
+              inset -2px -2px 0 #444444,
+              3px 3px 0 #000000;
+      }
+
+      .button-info {
+          font-size: 12px;
+          color: #000;
+          margin-left: 10px;
+          text-shadow: 1px 1px #fff;
+      }
+      #successMessage {
+          position: absolute;
+          top: calc(50% + 80px);
+          left: 50%;
+          transform: translate(-50%, -50%);
+          font-size: 32px;
+          color: #00ff00;
+          text-shadow: 2px 2px #000;
+          display: none;
+      }
+      #failMessage {
+          position: absolute;
+          top: calc(50% + 80px);
+          left: 50%;
+          transform: translate(-50%, -50%);
+          font-size: 32px;
+          color: #ff0000;
+          text-shadow: 2px 2px #000;
+          display: none;
+      }
+      /* Inventory styles */
+      #inventoryContainer {
+          display: none;
+          position: absolute;
+          top: 50%;
+          left: 50%;
+          transform: translate(-50%, -50%);
+          background-color: rgba(0, 0, 0, 0.8);
+          border: 4px solid #000;
+          padding: 20px;
+          z-index: 100;
+          width: 320px;
+      }
+      #inventoryGrid {
+          display: grid;
+          grid-template-columns: repeat(5, 1fr);
+          grid-gap: 10px;
+          margin-top: 10px;
+      }
+      .inventory-slot {
+          width: 50px;
+          height: 50px;
+          background-color: #333;
+          border: 2px solid #666;
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          position: relative;
+          cursor: pointer;
+          transition: all 0.1s;
+      }
+      .inventory-slot:hover {
+          border-color: #999;
+          filter: brightness(1.5);
+      }
+      .inventory-slot:active {
+          transform: scale(0.95);
+          background-color: #444;
+      }
+      .inventory-item {
+          width: 80%;
+          height: 80%;
+          background-size: contain;
+          background-repeat: no-repeat;
+          background-position: center;
+          position: relative;
+      }
+      .inventory-item-count {
+          position: absolute;
+          bottom: 2px;
+          right: 2px;
+          font-size: 8px;
+          color: white;
+          background-color: rgba(0, 0, 0, 0.7);
+          padding: 2px;
+          min-width: 10px;
+          text-align: center;
+      }
+      .inventory-title {
+          color: white;
+          text-align: center;
+          margin-bottom: 10px;
+          font-size: 16px;
+      }
+      .close-inventory {
+          position: absolute;
+          top: 10px;
+          right: 10px;
+          color: white;
+          cursor: pointer;
+          font-size: 16px;
+          width: 24px;
+          height: 24px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          background-color: #333;
+          border: 2px solid #666;
+          transition: all 0.1s;
+      }
+      .close-inventory:hover {
+          background-color: #555;
+          filter: brightness(1.5);
+      }
+      .close-inventory:active {
+          transform: scale(0.9);
+          background-color: #777;
+      }
+      #hpBarContainer {
+          width: 400px;
+          height: 16px;
+          border: 2px solid #000;
+          margin-top: 10px;
+          background-color: #fff;
+      }
+      #hpBar {
+          height: 100%;
+          background-color: #ff0000;
+          width: 100%;
+          transition: width 0.2s;
+      }
+      #inventoryButton {
+          position: fixed;
+          top: 20px;
+          right: 20px;
+          font-size: 20px;
+          padding: 12px;
+          background: #ffdd44;
+          color: #000000;
+          border: 3px solid #000000;
+          cursor: pointer;
+          z-index: 1000;
+          font-family: 'Press Start 2P', monospace;
+          transition: all 0.1s;
+          image-rendering: pixelated;
+          border-radius: 0;
+          box-shadow: 
+              inset 2px 2px 0 #ffff77,
+              inset -2px -2px 0 #cc9900,
+              3px 3px 0 #000000;
+      }
+
+      #inventoryButton:hover {
+          background: #ffee55;
+          transform: translateY(-1px);
+          box-shadow: 
+              inset 2px 2px 0 #ffff88,
+              inset -2px -2px 0 #bb8800,
+              4px 4px 0 #000000;
+      }
+
+      #inventoryButton:active {
+          background: #ddcc33;
+          transform: translateY(3px);
+          box-shadow: 
+              inset 2px 2px 0 #aa7700,
+              inset -2px -2px 0 #ffff66,
+              1px 1px 0 #000000;
+      }
+
+      #inventoryButton.has-new::after {
+          content: "";
+          position: absolute;
+          top: -5px;
+          right: -5px;
+          width: 12px;
+          height: 12px;
+          background-color: #ff0000;
+          border-radius: 50%;
+          border: 2px solid #fff;
+          animation: pulse 1.5s infinite;
+      }
+
+      @keyframes pulse {
+          0% { transform: scale(1); }
+          50% { transform: scale(1.2); }
+          100% { transform: scale(1); }
+      }
+
+      .upgrade-grid {
+          display: flex;
+          gap: 20px;
+          justify-content: center;
+          margin: 20px 0;
+      }
+
+      .upgrade-column {
+          display: flex;
+          flex-direction: column;
+          gap: 10px;
+      }
+
+      .button-container {
+          text-align: center;
+      }
+
+      .green-decimal {
+          color: #ffdd44 !important;
+          background: #000000;
+          padding: 2px 4px;
+          border-radius: 0;
+          text-shadow: 0 0 4px #ffdd44;
+          animation: pixelLightning 1.5s ease-out;
+          position: relative;
+      }
+
+      .green-upgrade {
+          color: #ffdd44 !important;
+          background: #000000;
+          padding: 2px 4px;
+          border-radius: 0;
+          text-shadow: 0 0 4px #ffdd44;
+          animation: pixelLightning 1.5s ease-out;
+          position: relative;
+      }
+
+      @keyframes pixelLightning {
+          0% { 
+              color: #ffdd44;
+              background: #000000;
+              text-shadow: 0 0 4px #ffdd44;
+              transform: scale(1.0);
+          }
+          15% { 
+              color: #ffff77;
+              background: #222200;
+              text-shadow: 0 0 8px #ffff77, 0 0 16px #ffdd44;
+              transform: scale(1.1);
+          }
+          30% { 
+              color: #ffffaa;
+              background: #333300;
+              text-shadow: 0 0 12px #ffffaa, 0 0 24px #ffff77;
+              transform: scale(1.15);
+          }
+          45% { 
+              color: #ffff77;
+              background: #222200;
+              text-shadow: 0 0 8px #ffff77, 0 0 16px #ffdd44;
+              transform: scale(1.1);
+          }
+          60% { 
+              color: #ffdd44;
+              background: #111100;
+              text-shadow: 0 0 6px #ffdd44;
+              transform: scale(1.05);
+          }
+          100% { 
+              color: inherit;
+              background: transparent;
+              text-shadow: 1px 1px #000;
+              transform: scale(1);
+          }
+      }
+      
+      @keyframes comboFlash {
+          0% { opacity: 0.8; transform: scale(1); }
+          20% { opacity: 0.9; transform: scale(1.02); }
+          40% { opacity: 0.7; transform: scale(1.01); }
+          60% { opacity: 0.5; transform: scale(1); }
+          80% { opacity: 0.3; transform: scale(0.99); }
+          100% { opacity: 0; transform: scale(1); }
+      }
+
+      /* Kategorijų mygtukai */
+      .category-buttons {
+          display: flex;
+          gap: 10px;
+          justify-content: center;
+          margin: 20px 0;
+      }
+
+      .category-button {
+          font-family: 'Press Start 2P', monospace;
+          font-size: 14px;
+          padding: 12px 20px;
+          background: #44aadd;
+          color: #000000;
+          border: 3px solid #000000;
+          cursor: pointer;
+          text-align: center;
+          position: relative;
+          transition: all 0.1s ease;
+          
+          /* Pixel art 3D effect mėlyna */
+          box-shadow: 
+              inset 2px 2px 0 #77ccff,
+              inset -2px -2px 0 #2288bb,
+              3px 3px 0 #000000;
+      }
+
+      .category-button:hover {
+          background: #55bbee;
+          transform: translateY(-1px);
+          box-shadow: 
+              inset 2px 2px 0 #88ddff,
+              inset -2px -2px 0 #1177aa,
+              4px 4px 0 #000000;
+      }
+
+      .category-button:active {
+          background: #3399cc;
+          transform: translateY(3px);
+          box-shadow: 
+              inset 2px 2px 0 #1177aa,
+              inset -2px -2px 0 #88ddff,
+              1px 1px 0 #000000;
+      }
+
+      /* Upgrade langų stiliai */
+      .upgrade-window {
+          position: fixed;
+          top: 20%;
+          right: 50px;
+          background-color: #f0f0f0;
+          border: 4px solid #000;
+          padding: 20px;
+          z-index: 200;
+          min-width: 300px;
+          box-shadow: 8px 8px 0 #000000;
+      }
+
+      .window-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin-bottom: 15px;
+          padding-bottom: 10px;
+          border-bottom: 2px solid #000;
+          font-size: 14px;
+          font-weight: bold;
+      }
+
+      .close-window {
+          font-family: 'Press Start 2P', monospace;
+          font-size: 12px;
+          padding: 6px 12px;
+          background: #ff4444;
+          color: #fff;
+          border: 2px solid #000;
+          cursor: pointer;
+          box-shadow: 
+              inset 1px 1px 0 #ff7777,
+              inset -1px -1px 0 #cc1111,
+              2px 2px 0 #000000;
+      }
+
+      .close-window:hover {
+          background: #ff5555;
+      }
+
+      .close-window:active {
+          background: #cc3333;
+          transform: translateY(2px);
+          box-shadow: 
+              inset 1px 1px 0 #cc1111,
+              inset -1px -1px 0 #ff7777,
+              0px 0px 0 #000000;
+      }
+  </style>
+</head>
+<body>
+  <div id="balance">10 DOT | ENERGY: 50/50</div>
+  <div id="energyRecoveryContainer">
+      <span>ENERGY</span>
+      <div id="energyRecoveryBar">
+          <div id="energyRecoveryProgress"></div>
+      </div>
+      <span id="energyRecoveryTime">0.0s</span>
+  </div>
+  <div id="energyBarContainer">
+      <div id="energyBar"></div>
+  </div>
+  <div id="gameContainer">
+      <div id="statusContainer">
+          <div><span>⚔️</span>DMG: 1</div>
+          <div><span>💥</span>CRIT: 10%</div>
+          <div><span>🎯</span>ACCURACY: 65%</div>
+          <div><span>⏰</span>Energy Recovery Time: 25.0s</div>
+          <div><span>⬆️</span>LVL: 1 | XP: 0</div>
+          <div><span>❤️</span>HP: 100/100</div>
+          <div><span>🛡️</span>ARMOR: 10/10</div>
+          <div><span>⚡</span>PASSIVE: 0.1/s</div>
+      </div>
+      <canvas id="gameCanvas" width="400" height="400"></canvas>
+      
+      <!-- Drop preview container for multiple windows -->
+      
+      <div id="targetBarContainer">
+          <div id="target1" class="target"></div>
+          <div id="target2" class="target"></div>
+          <div id="target3" class="target"></div>
+      </div>
+      <div id="comboBarContainer">
+          <div id="comboBar"></div>
+      </div>
+  </div>
+  <!-- Kategorijų mygtukai -->
+  <div class="category-buttons">
+      <button id="attackCategoryButton" class="category-button">ATTACK</button>
+      <button id="defenceCategoryButton" class="category-button">DEFENCE</button>
+      <button id="upgradesCategoryButton" class="category-button">UPGRADES</button>
+  </div>
+  
+  <!-- Attack kategorijos langas -->
+  <div id="attackWindow" class="upgrade-window" style="display: none;">
+      <div class="window-header">
+          <span>ATTACK UPGRADES</span>
+          <button class="close-window" data-window="attackWindow">X</button>
+      </div>
+      <div class="upgrade-grid">
+          <div class="upgrade-column">
+              <div class="button-container">
+                  <button id="damageButton" class="pixel-button">⚔️</button>
+                  <span class="button-info">COST: 10 DOT</span>
+              </div>
+              <div class="button-container">
+                  <button id="critButton" class="pixel-button">💥</button>
+                  <span class="button-info">COST: 20 DOT</span>
+              </div>
+              <div class="button-container">
+                  <button id="accuracyButton" class="pixel-button">🎯</button>
+                  <span class="button-info">COST: 15 DOT</span>
+              </div>
+              <div class="button-container">
+                  <button id="comboButton" class="pixel-button">🌀</button>
+                  <span class="button-info">COST: 200 DOT</span>
+              </div>
+          </div>
+      </div>
+  </div>
+  
+  <!-- Defence kategorijos langas -->
+  <div id="defenceWindow" class="upgrade-window" style="display: none;">
+      <div class="window-header">
+          <span>DEFENCE UPGRADES</span>
+          <button class="close-window" data-window="defenceWindow">X</button>
+      </div>
+      <div class="upgrade-grid">
+          <div class="upgrade-column">
+              <div class="button-container">
+                  <button id="hpButton" class="pixel-button">❤️</button>
+                  <span class="button-info">COST: 50 DOT</span>
+              </div>
+              <div class="button-container">
+                  <button id="armorButton" class="pixel-button">🛡️</button>
+                  <span class="button-info">COST: 75 DOT</span>
+              </div>
+          </div>
+      </div>
+  </div>
+  
+  <!-- PvP langas -->
+  <div id="pvpWindow" class="upgrade-window pvp-window" style="display: none;">
+      <div class="window-header">
+          <span id="pvpStatus">PvP ARENA</span>
+          <button class="close-window" data-window="pvpWindow">X</button>
+      </div>
+      <div id="pvpContent">
+          <div id="pvpSearch" style="display: block;">
+              <div class="pvp-info">Ieškoti priešo kovai?</div>
+              <div class="pvp-details">• Energija nereguoja per PvP</div>
+              <div class="pvp-details">• Upgrade'ai neveiks kovoje</div>
+              <div class="pvp-details">• 60 sekundžių laiko užmušti priešą</div>
+              <div class="pvp-details">• Naudoji visą energiją kovai</div>
+              <button id="searchEnemyButton" class="pixel-button pvp-search-btn">🗡️ IEŠKOTI PRIEŠO</button>
+          </div>
+          <div id="pvpBattle" style="display: none;">
+              <div id="pvpTimer">LAIKAS: 60s</div>
+              <div id="pvpEnemyStats">
+                  <div>PRIEŠO HP: <span id="pvpEnemyHpDisplay">100/100</span></div>
+                  <div>PRIEŠO ARMOR: <span id="pvpEnemyArmorDisplay">10/10</span></div>
+              </div>
+              <div id="pvpYourStats">
+                  <div>TAVO HP: <span id="pvpYourHpDisplay">100/100</span></div>
+                  <div>TAVO ARMOR: <span id="pvpYourArmorDisplay">10/10</span></div>
+              </div>
+              <div class="pvp-battle-info">Spausk tašką kovoti!</div>
+          </div>
+          <div id="pvpResult" style="display: none;">
+              <div id="pvpResultText">LAIMĖJAI!</div>
+              <button id="pvpExitButton" class="pixel-button">IŠEITI Iš PvP</button>
+          </div>
+      </div>
+  </div>
+  
+  <!-- Upgrades kategorijos langas -->
+  <div id="upgradesWindow" class="upgrade-window" style="display: none;">
+      <div class="window-header">
+          <span>GENERAL UPGRADES</span>
+          <button class="close-window" data-window="upgradesWindow">X</button>
+      </div>
+      <div class="upgrade-grid">
+          <div class="upgrade-column">
+              <div class="button-container">
+                  <button id="recoveryButton" class="pixel-button">⏰</button>
+                  <span class="button-info">COST: 30 DOT</span>
+              </div>
+              <div class="button-container">
+                  <button id="maxEnergyButton" class="pixel-button">🔋</button>
+                  <span class="button-info">COST: 20 DOT</span>
+              </div>
+              <div class="button-container">
+                  <button id="passiveButton" class="pixel-button">⚡</button>
+                  <span class="button-info">COST: 25 DOT</span>
+              </div>
+          </div>
+      </div>
+  </div>
+  <div id="successMessage">SUCCESS!</div>
+  <div id="failMessage">FAILED!</div>
+  
+  <button id="inventoryButton">🎒</button>
+  
+  <div id="inventoryContainer">
+      <div class="inventory-title">INVENTORY</div>
+      <div class="close-inventory">X</div>
+      <div id="inventoryGrid">
+          <!-- Inventory slots will be generated here -->
+      </div>
+  </div>
+
+  <script>
+      // game.js kodas
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+      // Drop preview elements will be created dynamically
+      const balanceDisplay = document.getElementById('balance');
+      const statusContainer = document.getElementById('statusContainer');
+      const damageButton = document.getElementById('damageButton');
+      const critButton = document.getElementById('critButton');
+      const accuracyButton = document.getElementById('accuracyButton');
+      const recoveryButton = document.getElementById('recoveryButton');
+      const maxEnergyButton = document.getElementById('maxEnergyButton');
+      const passiveButton = document.getElementById('passiveButton');
+      const comboButton = document.getElementById('comboButton');
+      const energyBar = document.getElementById('energyBar');
+      const comboBar = document.getElementById('comboBar');
+      const xpBar = document.getElementById('xpBar');
+
+      const hpButton = document.getElementById('hpButton');
+      const armorButton = document.getElementById('armorButton');
+
+      
+      const target1 = document.getElementById('target1');
+      const target2 = document.getElementById('target2');
+      const target3 = document.getElementById('target3');
+      const successMessage = document.getElementById('successMessage');
+      const failMessage = document.getElementById('failMessage');
+      const inventoryButton = document.getElementById('inventoryButton');
+      const inventoryContainer = document.getElementById('inventoryContainer');
+      const inventoryGrid = document.getElementById('inventoryGrid');
+      const closeInventory = document.querySelector('.close-inventory');
+
+      let dots = 1000; // 1000 DOT taškų pradžiai
+      let dotSize = 15;
+      let clickPower = 1;
+      let damageCost = 10;
+      let critChance = 0.10;
+      let missChance = 0.35;
+      let critCost = 20;
+      let accuracyCost = 15;
+      let recoveryCost = 30;
+      let maxEnergyCost = 20;
+      let passiveCost = 25;
+      let comboCost = 200; // Naujas combo upgrade, prasideda nuo 200 DOT
+      let comboUpgrades = 0; // Combo upgrade'ų skaičius
+      let totalSuccessfulUpgrades = 0; // Bendras sėkmingų upgrade'ų skaičius
+      let lastComboDamage = 0; // Paskutinis combo damage
+      let comboDamageShowTime = 0; // Kada parodė combo damage
+      let lastDmgUpgrade = 0; // Paskutinis DMG upgrade
+      let dmgUpgradeShowTime = 0; // Kada parodė DMG upgrade
+      let dmgPenaltyShowTime = 0; // Kada parodė DMG penalty
+      let lastDmgPenalty = 0; // Paskutinis DMG penalty
+      
+      // Fail counter sistema - tik DMG, CRIT, ACCURACY
+      let damageFailCount = 0;
+      let critFailCount = 0;
+      let accuracyFailCount = 0;
+      let passiveRate = 0.1; // Pradinis passive dots per sekundę  
+      let passiveTimerBase = 30000; // 30 sekundžių bazinis intervalas
+      let passiveUpgrades = 0; // Kiek kartų pagerinta passive sistema
+      let lastPassiveGain = Date.now();
+      let nextPassiveTime = Date.now() + (Math.random() * 30000 + 30000); // Pradinis random laikas
+      let recoverySuccessChance = 0.5;
+      let energyRecoveryTime = 25000; // 25 sekundės (25000 ms)
+      let energy = 50;
+      let maxEnergy = 50;
+      let comboCharge = 0;
+      let isComboActive = false;
+      let lastComboDecay = Date.now();
+      let xp = 0;
+      let level = 1;
+      let xpToNextLevel = 550;
+      
+      // HP ir Armor sistemos
+      let maxHp = 100; // Pradinis HP - 100
+      let currentHp = 100;
+      let hpUpgrades = 0; // HP upgrade'ų skaičius
+      let hpUpgradeCost = 50; // HP upgrade kaina
+      
+      let maxArmor = 10; // Pradinis armor - 10
+      let currentArmor = 10;
+      let armorUpgrades = 0; // Armor upgrade'ų skaičius  
+      let armorUpgradeCost = 75; // Armor upgrade kaina
+      let lastArmorRegenTime = Date.now();
+      
+      // PvP sistema
+      let isPvPMode = false; // Ar esame PvP režime
+      let pvpTimeLeft = 0; // Laikas sekundėmis (60s)
+      let pvpStartTime = 0; // PvP pradžios laikas
+      let pvpEnemyHp = 100; // Priešo HP
+      let pvpEnemyMaxHp = 100; // Priešo maksimalus HP
+      let pvpEnemyArmor = 10; // Priešo armor
+      let pvpEnemyMaxArmor = 10; // Priešo maksimalus armor
+      let pvpStartEnergy = 0; // Energija PvP pradžioje
+      let pvpSearching = false; // Ar ieškome priešo
+
+      // Track total damage for drops
+      let totalDamageDealt = 0; // Track total damage for drops
+      let lastDropAt = 0; // Last damage threshold where a drop occurred
+
+      const baseDotX = canvas.width / 2;
+      const baseDotY = canvas.height / 2;
+      let dotX = baseDotX;
+      let dotY = baseDotY;
+
+      let damageNumbers = [];
+      let particles = [];
+      let isShakingDot = false;
+      let dotColor = '#000';
+      let dotColorChangeTime = 0;
+      let lastEnergyRecoveryTime = Date.now();
+      let energyRecoveryInterval = energyRecoveryTime;
+      let upgradeInProgress = false;
+      let upgradeAnimationId = null;
+      let lightningBolts = [];
+      
+      // Animacijos masyvai
+      let floatingTexts = [];
+      let kunaiObjects = [];
+      let glowParticles = []; // Švytėjimo dalelės aplink tašką
+      
+      // Kosmoso fono elementai
+      let stars = []; // Žvaigždės fone
+      let asteroids = []; // Asteroidai
+      let explosions = []; // Sprogimų efektai
+      let screenFlash = 0; // Ekrano šviesėjimo efektas
+      
+      // Create pixel art lightning bolts around the dot
+      function createPixelLightning() {
+          const boltCount = 8; // 8 bolts around the dot
+          const dotRadius = dotSize + 15; // Distance from dot center
+          
+          for (let i = 0; i < boltCount; i++) {
+              const angle = (i / boltCount) * Math.PI * 2;
+              const startX = dotX + Math.cos(angle) * dotRadius;
+              const startY = dotY + Math.sin(angle) * dotRadius;
+              
+              // Create jagged lightning bolt pixels
+              const pixels = [];
+              let currentX = startX;
+              let currentY = startY;
+              
+              // Create 5-8 pixel segments extending outward
+              const segmentCount = Math.floor(Math.random() * 4) + 5;
+              for (let j = 0; j < segmentCount; j++) {
+                  pixels.push({ x: Math.floor(currentX), y: Math.floor(currentY) });
+                  
+                  // Move further out with some randomness
+                  const segmentAngle = angle + (Math.random() - 0.5) * 0.5;
+                  currentX += Math.cos(segmentAngle) * (4 + Math.random() * 3);
+                  currentY += Math.sin(segmentAngle) * (4 + Math.random() * 3);
+              }
+              
+              lightningBolts.push({
+                  pixels: pixels,
+                  life: 30,
+                  maxLife: 30
+              });
+          }
+      }
+      
+      // Array to track active drop previews
+      let activeDropPreviews = [];
+      let dropPreviewCounter = 0;
+
+      // Show drop preview for 7 seconds with full animations
+      function showDropPreview(itemType) {
+          const previewId = dropPreviewCounter++;
+          
+          // Create new drop preview window
+          const dropWindow = document.createElement('div');
+          dropWindow.id = `dropPreview_${previewId}`;
+          dropWindow.style.cssText = `
+              position: absolute;
+              bottom: ${50 + (activeDropPreviews.length * 70)}px;
+              left: 40px;
+              width: 60px;
+              height: 60px;
+              border: 3px solid #000;
+              background: #fff;
+              z-index: ${1000 + activeDropPreviews.length};
+              box-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+              cursor: pointer;
+          `;
+          
+          // Tooltip elementas
+          const tooltip = document.createElement('div');
+          tooltip.style.cssText = `
+              position: absolute;
+              bottom: 70px;
+              left: 0;
+              background: #000;
+              color: #fff;
+              padding: 4px 8px;
+              font-family: 'Press Start 2P', monospace;
+              font-size: 8px;
+              white-space: nowrap;
+              border: 2px solid #fff;
+              display: none;
+              z-index: 2000;
+          `;
+          tooltip.textContent = itemType.name;
+          
+          // Mouse events for tooltip
+          dropWindow.addEventListener('mouseenter', () => {
+              tooltip.style.display = 'block';
+          });
+          dropWindow.addEventListener('mouseleave', () => {
+              tooltip.style.display = 'none';
+          });
+          
+          dropWindow.appendChild(tooltip);
+          
+          const dropCanvas = document.createElement('canvas');
+          dropCanvas.width = 54;
+          dropCanvas.height = 54;
+          dropCanvas.style.cssText = 'margin: 3px;';
+          dropWindow.appendChild(dropCanvas);
+          
+          // Add to game container
+          document.getElementById('gameContainer').appendChild(dropWindow);
+          
+          const dropCtx = dropCanvas.getContext('2d');
+          
+          // Track this preview
+          const previewData = {
+              id: previewId,
+              window: dropWindow,
+              canvas: dropCanvas,
+              ctx: dropCtx,
+              itemType: itemType,
+              startTime: Date.now(),
+              animationFrame: 0
+          };
+          
+          activeDropPreviews.push(previewData);
+          
+          // Start animation loop for this preview
+          animateDropPreview(previewData);
+          
+          // Remove after 7 seconds
+          setTimeout(() => {
+              removeDropPreview(previewId);
+          }, 7000);
+      }
+      
+      function animateDropPreview(previewData) {
+          if (!previewData.window || !previewData.window.parentNode) return;
+          
+          previewData.ctx.clearRect(0, 0, previewData.canvas.width, previewData.canvas.height);
+          previewData.animationFrame++;
+          
+          if (previewData.itemType.render) {
+              // Custom rendered items with animations
+              if (previewData.itemType.name === 'H₂O Molecule' || previewData.itemType.name === 'He Atom') {
+                  // Animated molecular items - smaller size in drop preview so electrons are visible
+                  const padding = 8; // Daugiau vietos elektronams
+                  previewData.itemType.render(previewData.ctx, padding, padding, 
+                      previewData.canvas.width - padding*2, previewData.canvas.height - padding*2, previewData.animationFrame);
+              } else {
+                  // Static pixel art items (Pixel Dust)
+                  previewData.itemType.render(previewData.ctx, 0, 0, previewData.canvas.width, previewData.canvas.height);
+              }
+          } else {
+              // Animated colored items with pulsing effect
+              const pulseScale = 0.9 + Math.sin(previewData.animationFrame * 0.1) * 0.1;
+              const pulseAlpha = 0.7 + Math.sin(previewData.animationFrame * 0.15) * 0.3;
+              
+              // Основная часть предмета
+              const size = (previewData.canvas.width - 10) * pulseScale;
+              const offset = (previewData.canvas.width - size) / 2;
+              
+              previewData.ctx.globalAlpha = pulseAlpha;
+              previewData.ctx.fillStyle = previewData.itemType.color;
+              previewData.ctx.fillRect(offset, offset, size, size);
+              
+              // Светящийся край
+              previewData.ctx.globalAlpha = 0.5;
+              previewData.ctx.strokeStyle = previewData.itemType.color;
+              previewData.ctx.lineWidth = 2;
+              previewData.ctx.strokeRect(offset - 1, offset - 1, size + 2, size + 2);
+              
+              previewData.ctx.globalAlpha = 1;
+          }
+          
+          // Continue animation
+          requestAnimationFrame(() => animateDropPreview(previewData));
+      }
+      
+      function removeDropPreview(previewId) {
+          const index = activeDropPreviews.findIndex(p => p.id === previewId);
+          if (index !== -1) {
+              const preview = activeDropPreviews[index];
+              if (preview.window && preview.window.parentNode) {
+                  preview.window.parentNode.removeChild(preview.window);
+              }
+              activeDropPreviews.splice(index, 1);
+              
+              // Reposition remaining previews
+              activeDropPreviews.forEach((preview, i) => {
+                  if (preview.window) {
+                      preview.window.style.bottom = `${50 + (i * 70)}px`;
+                      preview.window.style.zIndex = 1000 + i;
+                  }
+              });
+          }
+      }
+
+      const targetHeight = 40;
+      const target3Height = 20;
+      let target1Pos = 0;
+      let target2Pos = 100;
+      let target3Pos = 200;
+      let target1Speed = 2;
+      let target2Speed = -1.5;
+      let target3Speed = 1;
+      let lastSpeedChange = Date.now();
+
+      target1.style.height = `${targetHeight}px`;
+      target2.style.height = `${targetHeight}px`;
+      target3.style.height = `${target3Height}px`;
+
+      // Inventory system
+      const inventorySize = 10;
+      let inventory = Array(inventorySize).fill(null);
+      
+      // Item types
+      const itemTypes = {
+          PIXEL_DUST: {
+              name: "Pixel Dust",
+              color: null, // Pixel art rendering
+              use: function() {
+                  // Didelį boost visoms stats
+                  clickPower += 2;
+                  critChance += 0.02;
+                  missChance = Math.max(0, missChance - 0.03);
+                  energy = Math.min(maxEnergy, energy + 50);
+                  dots += 100;
+                  updateDisplay();
+                  return true;
+              },
+              render: function(ctx, x, y, width, height) {
+                  // Pixel art žalių dulkių krūva (pagal deimanto stilių)
+                  const pixelSize = 3;
+                  
+                  // Bazinis žalias spalvos
+                  const darkGreen = '#0d4f0c';
+                  const green = '#22c55e'; 
+                  const lightGreen = '#4ade80';
+                  const highlight = '#86efac';
+                  
+                  // Dulkių krūvos pixel art
+                  const dustPixels = [
+                      // Apatinė eilutė (platesnė)
+                      {x: 4, y: 11, color: darkGreen},
+                      {x: 5, y: 11, color: green},
+                      {x: 6, y: 11, color: green},
+                      {x: 7, y: 11, color: green},
+                      {x: 8, y: 11, color: darkGreen},
+                      
+                      // Antra eilutė
+                      {x: 5, y: 10, color: green},
+                      {x: 6, y: 10, color: lightGreen},
+                      {x: 7, y: 10, color: green},
+                      
+                      // Trečia eilutė
+                      {x: 3, y: 9, color: darkGreen},
+                      {x: 4, y: 9, color: green},
+                      {x: 5, y: 9, color: lightGreen},
+                      {x: 6, y: 9, color: highlight},
+                      {x: 7, y: 9, color: lightGreen},
+                      {x: 8, y: 9, color: green},
+                      
+                      // Ketvirta eilutė
+                      {x: 4, y: 8, color: green},
+                      {x: 5, y: 8, color: lightGreen},
+                      {x: 6, y: 8, color: green},
+                      {x: 7, y: 8, color: darkGreen},
+                      
+                      // Penkta eilutė (viršutinė)
+                      {x: 5, y: 7, color: green},
+                      {x: 6, y: 7, color: lightGreen},
+                      
+                      // Išsibarsčiusios dulkės aplinkui
+                      {x: 2, y: 10, color: darkGreen},
+                      {x: 9, y: 10, color: darkGreen},
+                      {x: 1, y: 8, color: green},
+                      {x: 10, y: 9, color: green},
+                      {x: 3, y: 6, color: lightGreen},
+                      {x: 8, y: 6, color: lightGreen}
+                  ];
+                  
+                  // Piešiame kiekvieną pikselį
+                  dustPixels.forEach(pixel => {
+                      ctx.fillStyle = pixel.color;
+                      ctx.fillRect(x + pixel.x * pixelSize, y + pixel.y * pixelSize, pixelSize, pixelSize);
+                  });
+              }
+          },
+          HEALTH_POTION: {
+              name: "Health Potion",
+              color: "#ff0000",
+              use: function() {
+                  energy = Math.min(maxEnergy, energy + 20);
+                  updateDisplay();
+                  return true;
+              }
+          },
+          ENERGY_POTION: {
+              name: "Energy Potion",
+              color: "#00ff00",
+              use: function() {
+                  energy = Math.min(maxEnergy, energy + 20);
+                  updateDisplay();
+                  return true;
+              }
+          },
+          DAMAGE_BOOST: {
+              name: "Damage Boost",
+              color: "#ffaa00",
+              use: function() {
+                  clickPower += 2;
+                  updateDisplay();
+                  return true;
+              }
+          },
+          ATOM: {
+              name: "H₂O Molecule",
+              color: null, // We'll draw this custom
+              use: function() {
+                  clickPower += 1;
+                  energy = Math.min(maxEnergy, energy + 10);
+                  updateDisplay();
+                  return true;
+              },
+              render: function(ctx, x, y, width, height, animationFrame = 0) {
+                  // Draw molecule with smooth animation
+                  const centerX = x + width/2;
+                  const centerY = y + height/2;
+                  const radius = Math.min(width, height) * 0.15; // Sumažintas branduolys
+                  
+                  // Draw center (oxygen)
+                  ctx.beginPath();
+                  ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
+                  ctx.fillStyle = "#0088ff";
+                  ctx.fill();
+                  
+                  // Draw hydrogen atoms (smaller, static)
+                  ctx.beginPath();
+                  ctx.arc(centerX - radius*1.5, centerY + radius*1.5, radius*0.4, 0, Math.PI * 2);
+                  ctx.fillStyle = "#ffffff";
+                  ctx.fill();
+                  ctx.strokeStyle = "#000000";
+                  ctx.lineWidth = 1;
+                  ctx.stroke();
+                  
+                  ctx.beginPath();
+                  ctx.arc(centerX + radius*1.5, centerY + radius*1.5, radius*0.4, 0, Math.PI * 2);
+                  ctx.fillStyle = "#ffffff";
+                  ctx.fill();
+                  ctx.strokeStyle = "#000000";
+                  ctx.lineWidth = 1;
+                  ctx.stroke();
+                  
+                  // Draw animated electron orbits (bigger)
+                  const time = animationFrame * 0.05; // Smooth animation based on frame
+                  for (let i = 0; i < 2; i++) {
+                      const orbitRadius = radius * 1.8; // Sumažinta elektronų orbita
+                      const electronX = centerX + Math.cos(time * 2 + i * Math.PI) * orbitRadius;
+                      const electronY = centerY + Math.sin(time * 2 + i * Math.PI) * orbitRadius;
+                      
+                      ctx.beginPath();
+                      ctx.arc(electronX, electronY, radius * 0.4, 0, Math.PI * 2);
+                      ctx.fillStyle = "#00ffff";
+                      ctx.fill();
+                  }
+              }
+          },
+          HELIUM: {
+              name: "He Atom",
+              color: null, // We'll draw this custom
+              use: function() {
+                  energy = Math.min(maxEnergy + 10, energy + 30);
+                  updateDisplay();
+                  return true;
+              },
+              render: function(ctx, x, y, width, height, animationFrame = 0) {
+                  // Draw helium atom with smooth animation
+                  const centerX = x + width/2;
+                  const centerY = y + height/2;
+                  const radius = Math.min(width, height) * 0.18; // Sumažintas branduolys
+                  
+                  // Draw nucleus (helium)
+                  ctx.beginPath();
+                  ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
+                  ctx.fillStyle = "#ff9900";
+                  ctx.fill();
+                  ctx.strokeStyle = "#000000";
+                  ctx.lineWidth = 1;
+                  ctx.stroke();
+                  
+                  // Draw animated electron orbits
+                  const time = animationFrame * 0.04; // Smooth animation based on frame
+                  for (let i = 0; i < 2; i++) {
+                      const orbitRadius = radius * 2.0; // Sumažinta elektronų orbita
+                      const electronX = centerX + Math.cos(time * 2 + i * Math.PI) * orbitRadius;
+                      const electronY = centerY + Math.sin(time * 2 + i * Math.PI) * orbitRadius;
+                      
+                      ctx.beginPath();
+                      ctx.arc(electronX, electronY, radius * 0.3, 0, Math.PI * 2);
+                      ctx.fillStyle = "#ffcc00";
+                      ctx.fill();
+                  }
+              }
+          }
+      };
+
+      // Initialize inventory slots
+      function initInventory() {
+          inventoryGrid.innerHTML = '';
+          
+          // Inventory pradžioje tuščias - jokių itemų
+          
+          for (let i = 0; i < inventorySize; i++) {
+              const slot = document.createElement('div');
+              slot.className = 'inventory-slot';
+              slot.dataset.slot = i;
+              slot.addEventListener('click', () => useItem(i));
+              inventoryGrid.appendChild(slot);
+          }
+          
+          updateInventoryDisplay();
+      }
+
+      // Add item to inventory
+      function addItemToInventory(itemType, count = 1) {
+          // Check if item already exists in inventory
+          for (let i = 0; i < inventory.length; i++) {
+              if (inventory[i] && inventory[i].type.name === itemType.name) {
+                  inventory[i].count += count;
+                  inventory[i].isNew = true;
+                  updateInventoryDisplay();
+                  // Add notification indicator to inventory button
+                  inventoryButton.classList.add('has-new');
+                  return true;
+              }
+          }
+          
+          // Find empty slot
+          for (let i = 0; i < inventory.length; i++) {
+              if (!inventory[i]) {
+                  inventory[i] = {
+                      type: itemType,
+                      count: count,
+                      isNew: true
+                  };
+                  updateInventoryDisplay();
+                  // Add notification indicator to inventory button
+                  inventoryButton.classList.add('has-new');
+                  return true;
+              }
+          }
+          
+          return false; // Inventory full
+      }
+
+      // Use item from inventory
+      function useItem(slotIndex) {
+          const item = inventory[slotIndex];
+          if (item) {
+              if (item.type.use()) {
+                  item.count--;
+                  if (item.count <= 0) {
+                      inventory[slotIndex] = null;
+                  }
+                  updateInventoryDisplay();
+              }
+          }
+      }
+
+      // Update inventory display
+      function updateInventoryDisplay() {
+          const slots = document.querySelectorAll('.inventory-slot');
+          
+          // Create an offscreen canvas for drawing items
+          const itemCanvas = document.createElement('canvas');
+          itemCanvas.width = 50;
+          itemCanvas.height = 50;
+          const itemCtx = itemCanvas.getContext('2d');
+          
+          slots.forEach((slot, index) => {
+              slot.innerHTML = '';
+              const item = inventory[index];
+              if (item) {
+                  if (item.type.color === null && item.type.render) {
+                      // Custom rendering for special items
+                      const itemElement = document.createElement('canvas');
+                      itemElement.className = 'inventory-item';
+                      itemElement.width = 50;
+                      itemElement.height = 50;
+                      const ctx = itemElement.getContext('2d');
+                      
+                      // Draw the item
+                      item.type.render(ctx, 5, 5, 40, 40);
+                      
+                      // Add count
+                      ctx.font = '8px "Press Start 2P"';
+                      ctx.fillStyle = 'white';
+                      ctx.fillRect(30, 30, 15, 15);
+                      ctx.fillStyle = 'black';
+                      ctx.fillText(item.count.toString(), 35, 42);
+                      
+                      slot.appendChild(itemElement);
+                      
+                      // If this is a new item, add highlight effect
+                      if (item.isNew) {
+                          slot.style.boxShadow = '0 0 10px #ffff00';
+                          item.isNew = false;
+                          setTimeout(() => {
+                              slot.style.boxShadow = '';
+                          }, 3000);
+                      }
+                  } else {
+                      // Standard colored items
+                      const itemElement = document.createElement('div');
+                      itemElement.className = 'inventory-item';
+                      itemElement.style.backgroundColor = item.type.color;
+                      
+                      const countElement = document.createElement('div');
+                      countElement.className = 'inventory-item-count';
+                      countElement.textContent = item.count;
+                      
+                      itemElement.appendChild(countElement);
+                      slot.appendChild(itemElement);
+                      
+                      // If this is a new item, add highlight effect
+                      if (item.isNew) {
+                          slot.style.boxShadow = '0 0 10px #ffff00';
+                          item.isNew = false;
+                          setTimeout(() => {
+                              slot.style.boxShadow = '';
+                          }, 3000);
+                      }
+                  }
+              }
+          });
+      }
+
+      // Inventory button event
+      inventoryButton.addEventListener('click', () => {
+          inventoryContainer.style.display = 'block';
+          // Remove notification indicator when inventory is opened
+          inventoryButton.classList.remove('has-new');
+      });
+
+      // Close inventory button event
+      closeInventory.addEventListener('click', () => {
+          inventoryContainer.style.display = 'none';
+      });
+
+      // Kategorijų mygtukai ir langų valdymas
+      const attackCategoryButton = document.getElementById('attackCategoryButton');
+      const defenceCategoryButton = document.getElementById('defenceCategoryButton');
+      const upgradesCategoryButton = document.getElementById('upgradesCategoryButton');
+      
+      const attackWindow = document.getElementById('attackWindow');
+      const defenceWindow = document.getElementById('defenceWindow');
+      const upgradesWindow = document.getElementById('upgradesWindow');
+      
+      // Uždaryti visus upgrade langus
+      function closeAllUpgradeWindows() {
+          attackWindow.style.display = 'none';
+          defenceWindow.style.display = 'none';
+          upgradesWindow.style.display = 'none';
+      }
+      
+      // Kategorijų mygtukai event listeners
+      attackCategoryButton.addEventListener('click', () => {
+          closeAllUpgradeWindows();
+          attackWindow.style.display = 'block';
+      });
+      
+      defenceCategoryButton.addEventListener('click', () => {
+          closeAllUpgradeWindows();
+          defenceWindow.style.display = 'block';
+      });
+      
+      upgradesCategoryButton.addEventListener('click', () => {
+          closeAllUpgradeWindows();
+          upgradesWindow.style.display = 'block';
+      });
+      
+      // Uždarymo X mygtukai
+      document.querySelectorAll('.close-window').forEach(button => {
+          button.addEventListener('click', (e) => {
+              const windowName = e.target.getAttribute('data-window');
+              document.getElementById(windowName).style.display = 'none';
+          });
+      });
+
+
+
+      // Sukuriame vieną švytėjimo dalelę (pridedama su kiekvienu lygiu)
+      function addGlowParticle() {
+          const particleIndex = glowParticles.length;
+          const angle = (particleIndex / Math.max(level, 1)) * Math.PI * 2; // Paskirstymas lygiomis dalimis
+          const distance = dotSize + 20 + Math.random() * 15; // Atstumai nuo taško
+          
+          glowParticles.push({
+              angle: angle,
+              distance: distance,
+              baseDistance: distance,
+              speed: 0.02 + Math.random() * 0.02, // Sukimosi greitis
+              pulseSpeed: 0.05 + Math.random() * 0.05, // Pulsavimo greitis
+              pulseOffset: Math.random() * Math.PI * 2, // Pulsavimo offset
+              size: 2 + Math.random() * 2, // Dalelės dydis
+              opacity: 0.6 + Math.random() * 0.4,
+              color: Math.random() < 0.3 ? '#ffdd44' : 
+                     Math.random() < 0.6 ? '#44ddff' : '#dd44ff'
+          });
+          
+          // Perorganizuojame visų dalelių kampus, kad būtų lygiomis dalimis
+          glowParticles.forEach((particle, index) => {
+              particle.angle = (index / glowParticles.length) * Math.PI * 2;
+          });
+      }
+
+      // Sukuriame kosmoso foną
+      function createSpaceBackground() {
+          // Sukuriame žvaigždes
+          stars = [];
+          for (let i = 0; i < 100; i++) {
+              stars.push({
+                  x: Math.random() * canvas.width,
+                  y: Math.random() * canvas.height,
+                  size: Math.random() * 2 + 0.5,
+                  brightness: Math.random() * 0.8 + 0.2,
+                  twinkleSpeed: Math.random() * 0.02 + 0.01,
+                  twinkleOffset: Math.random() * Math.PI * 2
+              });
+          }
+      }
+      
+      // Sukuriame asteroida
+      function createAsteroid() {
+          const side = Math.floor(Math.random() * 4); // 0=top, 1=right, 2=bottom, 3=left
+          let startX, startY, targetX, targetY;
+          
+          switch(side) {
+              case 0: // iš viršaus
+                  startX = Math.random() * canvas.width;
+                  startY = -20;
+                  targetX = Math.random() * canvas.width;
+                  targetY = canvas.height + 20;
+                  break;
+              case 1: // iš dešinės
+                  startX = canvas.width + 20;
+                  startY = Math.random() * canvas.height;
+                  targetX = -20;
+                  targetY = Math.random() * canvas.height;
+                  break;
+              case 2: // iš apačios
+                  startX = Math.random() * canvas.width;
+                  startY = canvas.height + 20;
+                  targetX = Math.random() * canvas.width;
+                  targetY = -20;
+                  break;
+              case 3: // iš kairės
+                  startX = -20;
+                  startY = Math.random() * canvas.height;
+                  targetX = canvas.width + 20;
+                  targetY = Math.random() * canvas.height;
+                  break;
+          }
+          
+          const distance = Math.sqrt((targetX - startX) ** 2 + (targetY - startY) ** 2);
+          const speed = 0.5 + Math.random() * 1.5;
+          
+          asteroids.push({
+              x: startX,
+              y: startY,
+              vx: (targetX - startX) / distance * speed,
+              vy: (targetY - startY) / distance * speed,
+              size: 3 + Math.random() * 8,
+              rotation: 0,
+              rotationSpeed: (Math.random() - 0.5) * 0.1,
+              life: 1000,
+              color: Math.random() < 0.5 ? '#666' : '#888'
+          });
+      }
+      
+      // Sukuriame sprogimą
+      function createExplosion(x, y) {
+          const particleCount = 8 + Math.floor(Math.random() * 12);
+          for (let i = 0; i < particleCount; i++) {
+              const angle = (i / particleCount) * Math.PI * 2 + Math.random() * 0.5;
+              const speed = 2 + Math.random() * 4;
+              
+              explosions.push({
+                  x: x,
+                  y: y,
+                  vx: Math.cos(angle) * speed,
+                  vy: Math.sin(angle) * speed,
+                  size: 2 + Math.random() * 3,
+                  life: 30 + Math.random() * 20,
+                  maxLife: 30 + Math.random() * 20,
+                  color: Math.random() < 0.3 ? '#ffaa00' : 
+                         Math.random() < 0.6 ? '#ff6600' : '#ffdd44'
+              });
+          }
+          
+          // Pridedame ekrano šviesėjimo efektą
+          screenFlash = Math.max(screenFlash, 0.3);
+      }
+
+      function drawDot() {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          
+          // Piešiame švytėjimo daleles aplink tašką
+          const time = Date.now() * 0.001; // Laikas sekundėmis
+          
+          glowParticles.forEach(particle => {
+              // Pulsavimo efektas
+              const pulse = Math.sin(time * particle.pulseSpeed + particle.pulseOffset);
+              const currentDistance = particle.baseDistance + pulse * 8;
+              
+              // Sukimosi pozicija
+              particle.angle += particle.speed;
+              
+              const x = dotX + Math.cos(particle.angle) * currentDistance;
+              const y = dotY + Math.sin(particle.angle) * currentDistance;
+              
+              // Piešiame pixelinę dalelę su šešėliu
+              ctx.globalAlpha = particle.opacity + pulse * 0.2;
+              
+              // Šešėlis (tamsesnis)
+              ctx.fillStyle = '#000044';
+              ctx.fillRect(x + 1, y + 1, particle.size, particle.size);
+              
+              // Pagrindinė dalelė
+              ctx.fillStyle = particle.color;
+              ctx.fillRect(x, y, particle.size, particle.size);
+              
+              ctx.globalAlpha = 1;
+          });
+          
+          // Draw pixel art lightning bolts around the dot
+          if (lightningBolts && lightningBolts.length > 0) {
+              lightningBolts.forEach((bolt, boltIndex) => {
+                  if (bolt && bolt.pixels) {
+                      ctx.globalAlpha = bolt.life / bolt.maxLife;
+                      
+                      // Draw each pixel of the lightning bolt
+                      bolt.pixels.forEach(pixel => {
+                          // Draw blue shadow first (offset by 1 pixel)
+                          ctx.fillStyle = '#0066cc';
+                          ctx.fillRect(pixel.x + 1, pixel.y + 1, 3, 3);
+                          
+                          // Draw main yellow lightning pixel
+                          ctx.fillStyle = '#ffdd44';
+                          ctx.fillRect(pixel.x, pixel.y, 3, 3);
+                      });
+                      
+                      ctx.globalAlpha = 1;
+                      
+                      // Update lightning bolt life
+                      bolt.life--;
+                      if (bolt.life <= 0) {
+                          lightningBolts.splice(boltIndex, 1);
+                      }
+                  }
+              });
+          }
+          
+          // Draw the main dot
+          ctx.beginPath();
+          ctx.arc(dotX, dotY, dotSize, 0, Math.PI * 2);
+          ctx.fillStyle = dotColor;
+          ctx.fill();
+          ctx.closePath();
+
+          damageNumbers.forEach((num, index) => {
+              ctx.font = num.combo ? '16px "Press Start 2P"' : '12px "Press Start 2P"';
+              ctx.fillStyle = num.combo ? `rgba(255, 215, 0, ${num.opacity})` :
+                             num.crit ? `rgba(0, 255, 0, ${num.opacity})` :
+                             num.miss ? `rgba(255, 0, 0, ${num.opacity})` :
+                             num.reward ? `rgba(255, 215, 0, ${num.opacity})` :
+                             `rgba(0, 0, 139, ${num.opacity})`;
+              let fullText = num.combo ? 'COMBO' : num.miss ? 'MISS' : num.value;
+              let fullTextDisplay = num.crit ? `${num.value} CRIT` : num.combo ? 'COMBO' : num.miss ? 'MISS' : num.value;
+              let textWidth = ctx.measureText(fullTextDisplay).width;
+              let textX = num.x + num.zigzagOffset;
+              let textY = num.y;
+
+              if (num.combo) {
+                  ctx.fillText('COMBO', textX, textY - 16);
+                  ctx.fillText(num.value, textX, textY);
+              } else {
+                  ctx.fillText(fullTextDisplay, textX, textY);
+              }
+
+              num.x += num.vx;
+              num.y += num.vy;
+              num.zigzagTimer++;
+              if (num.zigzagTimer % 5 === 0) {
+                  num.zigzagOffset = Math.random() * 4 - 2;
+              }
+              num.opacity -= 1 / num.maxLife;
+              num.life--;
+              if (num.life <= 0) damageNumbers.splice(index, 1);
+          });
+
+          particles.forEach((particle, index) => {
+              ctx.fillStyle = particle.color;
+              ctx.fillRect(particle.x, particle.y, 2, 2);
+              particle.x += particle.vx;
+              particle.y += particle.vy;
+              particle.life--;
+              if (particle.life <= 0) particles.splice(index, 1);
+          });
+
+          if (dotColor !== '#000' && Date.now() - dotColorChangeTime >= 1000) {
+              dotColor = '#000';
+          }
+      }
+
+      function updateTargets() {
+          target1Pos += target1Speed;
+          target2Pos += target2Speed;
+          target3Pos += target3Speed;
+
+          if (target1Pos <= 0 || target1Pos >= 400 - targetHeight) {
+              target1Speed = -target1Speed;
+          }
+          if (target2Pos <= 0 || target2Pos >= 400 - targetHeight) {
+              target2Speed = -target2Speed;
+          }
+          if (target3Pos <= 0 || target3Pos >= 400 - target3Height) {
+              target3Speed = -target3Speed;
+          }
+
+          target1.style.bottom = `${target1Pos}px`;
+          target2.style.bottom = `${target2Pos}px`;
+          target3.style.bottom = `${target3Pos}px`;
+
+          if (Date.now() - lastSpeedChange >= 5000) {
+              target1Speed = (Math.random() * 2 + 1) * (target1Speed > 0 ? 1 : -1);
+              target2Speed = (Math.random() * 2 + 1) * (target2Speed > 0 ? 1 : -1);
+              target3Speed = (Math.random() * 2 + 1) * (target3Speed > 0 ? 1 : -1);
+              lastSpeedChange = Date.now();
+          }
+
+          if (Date.now() - lastComboDecay >= 3500) { // Combo krenta kas 3.5 sekundes
+              comboCharge = Math.max(0, comboCharge - 5); // -5% per decay
+              lastComboDecay = Date.now();
+              updateDisplay();
+          }
+      }
+
+      function checkTargetCollision() {
+          const target1Top = target1Pos + targetHeight;
+          const target2Top = target2Pos + targetHeight;
+          const target3Top = target3Pos + target3Height;
+
+          const target1Bottom = target1Pos;
+          const target2Bottom = target2Pos;
+          const target3Bottom = target3Pos;
+
+          const collision12 = (target1Bottom <= target2Top && target1Top >= target2Bottom);
+          const collision13 = (target1Bottom <= target3Top && target1Top >= target3Bottom);
+          const collision23 = (target2Bottom <= target3Top && target2Top >= target3Bottom);
+
+          return collision12 || collision13 || collision23;
+      }
+
+      function applyComboDamage() {
+          let damage = 0;
+          let isCombo = true;
+
+          let minDamage = Math.max(Math.floor(clickPower * 0.6), 1);
+          let maxDamage = clickPower;
+          let baseDamage = Math.floor(Math.random() * (maxDamage - minDamage + 1)) + minDamage;
+          let comboMultiplier = Math.random() * (3.5 - 2.5) + 2.5;
+          damage = Math.floor(baseDamage * comboMultiplier);
+          isComboActive = false;
+          comboCharge = 0; // Reset combo į 0%
+
+          let angle = Math.random() * 2 * Math.PI;
+          let speed = 0.8; // Sulėtintas combo greitis
+          let vx = Math.cos(angle) * speed;
+          let vy = Math.sin(angle) * speed;
+
+          let offsetDistance = dotSize + 10;
+          let startX = dotX + Math.cos(angle) * offsetDistance;
+          let startY = dotY + Math.sin(angle) * offsetDistance;
+
+          dots += Math.floor(damage);
+          // Išsaugome combo damage rodymui
+          lastComboDamage = Math.floor(damage);
+          comboDamageShowTime = Date.now();
+          
+          // Taško dydis pastovus - nebekinta
+          damageNumbers.push({ 
+              value: Math.floor(damage), 
+              x: startX, 
+              y: startY, 
+              vx: vx,
+              vy: vy,
+              life: Math.floor(Math.random() * 60) + 180, // Dar ilgesnis combo gyvenimas (3-4s)
+              maxLife: Math.floor(Math.random() * 60) + 180,
+              opacity: 1,
+              crit: false, 
+              miss: false,
+              combo: isCombo,
+              zigzagOffset: 0,
+              zigzagTimer: 0
+          });
+
+          xp += damage * 10;
+          checkLevelUp();
+          updateDisplay();
+          shakeScreen();
+          
+          // Papildomas combo efektas - ilgesnių šviesos blyksnių
+          const comboFlashEffect = document.createElement('div');
+          comboFlashEffect.style.cssText = `
+              position: fixed;
+              top: 0;
+              left: 0;
+              width: 100%;
+              height: 100%;
+              background: linear-gradient(45deg, rgba(255,255,0,0.3), rgba(255,100,0,0.3));
+              pointer-events: none;
+              z-index: 999;
+              animation: comboFlash 1500ms ease-out;
+          `;
+          document.body.appendChild(comboFlashEffect);
+          setTimeout(() => comboFlashEffect.remove(), 1500);
+      }
+
+      function checkLevelUp() {
+          while (xp >= xpToNextLevel) {
+              xp -= xpToNextLevel;
+              level++;
+              maxEnergy += 1;
+              energy += 1;
+
+              if (Math.random() < 0.5) {
+                  critChance = Math.min(0.40, critChance + 0.001);
+              } else {
+                  missChance = Math.max(0.10, missChance - 0.001);
+              }
+
+              xpToNextLevel = Math.floor(xpToNextLevel * 2);
+              
+              // Level up žalioji animacija ir žaibai
+              createPixelLightning();
+              // Pridedame naują švytėjimo dalelę kiekvienam lygiui
+              addGlowParticle();
+              setTimeout(() => {
+                  animateStatusValue('LVL', level);
+              }, 100);
+              
+              updateDisplay();
+          }
+      }
+
+      function updateDisplay() {
+          // Apvalinu balansą iki 2 skaitmenų po kablelio
+          balanceDisplay.textContent = `${dots.toFixed(2)} DOT | ENERGY: ${energy}/${maxEnergy}`;
+          statusContainer.innerHTML = `
+              <div><span>⚔️</span>DMG: ${(() => {
+                  const currentTime = Date.now();
+                  const showDmgUpgrade = (currentTime - dmgUpgradeShowTime) < 3000; // 3 sekundės
+                  const showDmgPenalty = (currentTime - dmgPenaltyShowTime) < 3000; // 3 sekundės
+                  
+                  if (showDmgPenalty && lastDmgPenalty > 0) {
+                      return `<span style="color:#ff0000;background:#000000;padding:2px 4px;border-radius:2px;text-shadow:0 0 4px #ff0000;">${lastDmgPenalty} DMG</span>`;
+                  } else if (showDmgUpgrade && lastDmgUpgrade > 0) {
+                      return `<span style="color:#ffff00;background:#000000;padding:2px 4px;border-radius:2px;text-shadow:0 0 4px #ffff00;">${lastDmgUpgrade} DMG</span>`;
+                  } else {
+                      return `${clickPower}${damageFailCount > 0 ? ` <span style="color:#ff4444;">[${damageFailCount} fails]</span>` : ''}`;
+                  }
+              })()}</div>
+              <div><span>💥</span>CRIT: ${(critChance * 100).toFixed(1)}%${critFailCount > 0 ? ` <span style="color:#ff4444;">[${critFailCount} fails]</span>` : ''}</div>
+              <div><span>🎯</span>ACCURACY: ${((1 - missChance) * 100).toFixed(1)}%${accuracyFailCount > 0 ? ` <span style="color:#ff4444;">[${accuracyFailCount} fails]</span>` : ''}</div>
+              <div><span>⏰</span>Energy Recovery Time: ${(energyRecoveryTime / 1000).toFixed(1)}s</div>
+              <div><span>⬆️</span>LVL: ${level} | XP: ${xp}</div>
+              <div><span>❤️</span>HP: ${currentHp}/${maxHp}</div>
+              <div><span>🛡️</span>ARMOR: ${currentArmor}/${maxArmor}</div>
+              <div><span>⚡</span>PASSIVE: 0.1 (+${(passiveUpgrades * 0.2).toFixed(1)}s faster)</div>
+          `;
+          
+          // Įspėjimas apie artėjančias baudas - TIK DMG, CRIT, ACCURACY
+          const warnings = [];
+          if (damageFailCount === 3) warnings.push('DMG');
+          if (critFailCount === 3) warnings.push('CRIT');
+          if (accuracyFailCount === 3) warnings.push('ACCURACY');
+          
+          if (warnings.length > 0) {
+              statusContainer.innerHTML += `<div style="color: #ffaa00; font-size: 10px;">⚠️ Next ${warnings.join('/')} fail will reduce stats!</div>`;
+          }
+          
+          // Combo klikų skaičiavimas: 10 pradžioje + (kiekvienas +2 DMG = +1 combo klikas) - combo upgrade'ai
+          const dmgUpgrades = Math.floor((clickPower - 1) / 2); // Kiekvienas +2 DMG = +1 combo klikas
+          const comboClicksNeeded = Math.max(1, 10 + dmgUpgrades - comboUpgrades);
+          
+          // Combo eilutė su paskutiniu combo damage arba klikų skaičiumi
+          const currentTime = Date.now();
+          const showComboDamage = (currentTime - comboDamageShowTime) < 5000; // 5 sekundės
+          
+          if (showComboDamage && lastComboDamage > 0) {
+              statusContainer.innerHTML += `<div><span>🌀</span>COMBO: <span style="color:#00ff00;background:#000000;padding:2px 4px;border-radius:2px;text-shadow:0 0 4px #00ff00;">${lastComboDamage} DMG</span></div>`;
+          } else {
+              statusContainer.innerHTML += `<div><span>🌀</span>COMBO: ${comboClicksNeeded} clicks</div>`;
+          }
+          
+          energyBar.style.width = `${(energy / maxEnergy) * 100}%`;
+          // Combo bar: rodo procentais (0-100%)
+          comboBar.style.height = `${comboCharge}%`;
+          damageButton.textContent = `⚔️`;
+          critButton.textContent = `💥`;
+          accuracyButton.textContent = `🎯`;
+          recoveryButton.textContent = `⏰`;
+          document.querySelector('#damageButton + .button-info').textContent = `COST: ${damageCost} DOT`;
+          document.querySelector('#critButton + .button-info').textContent = `COST: ${critCost} DOT`;
+          document.querySelector('#accuracyButton + .button-info').textContent = `COST: ${accuracyCost} DOT`;
+          document.querySelector('#recoveryButton + .button-info').textContent = `COST: ${recoveryCost} DOT`;
+          document.querySelector('#maxEnergyButton + .button-info').textContent = `COST: ${maxEnergyCost} DOT`;
+          document.querySelector('#passiveButton + .button-info').textContent = `COST: ${passiveCost} DOT`;
+          document.querySelector('#comboButton + .button-info').textContent = `COST: ${comboCost} DOT`;
+          document.querySelector('#hpButton + .button-info').textContent = `COST: ${hpUpgradeCost} DOT`;
+          document.querySelector('#armorButton + .button-info').textContent = `COST: ${armorUpgradeCost} DOT`;
+          
+          // Passive dots generavimas random laiku - visada 0.1
+          if (passiveUpgrades >= 0) {
+              const now = Date.now();
+              if (now >= nextPassiveTime) {
+                  dots += 0.1;
+                  lastPassiveGain = now;
+                  nextPassiveTime = now + getRandomPassiveTime();
+                  showGreenBalanceAnimation();
+              }
+          }
+
+          updateEnergyRecoveryDisplay();
+      }
+
+      function getRandomPassiveTime() {
+          // Random laikas nuo 30 sekundžių iki 1 minutės, minus upgrade'ų poveikis
+          const baseTime = Math.random() * 30000 + 30000; // 30s - 60s
+          const upgradeReduction = passiveUpgrades * 200; // 0.2s = 200ms per upgrade
+          return Math.max(5000, baseTime - upgradeReduction); // Minimum 5 sekundės
+      }
+
+      function showGreenBalanceAnimation() {
+          // Išskiriame tik desimtąją dalį žaliai spalvai
+          const currentBalance = dots.toFixed(2);
+          const parts = currentBalance.split('.');
+          const wholePart = parts[0];
+          const decimalPart = parts[1] || '00';
+          
+          balanceDisplay.innerHTML = `${wholePart}.<span class="green-decimal">${decimalPart}</span> DOT | ENERGY: ${energy}/${maxEnergy}`;
+          
+          setTimeout(() => {
+              balanceDisplay.textContent = `${dots.toFixed(2)} DOT | ENERGY: ${energy}/${maxEnergy}`;
+          }, 1000);
+      }
+
+      function showGreenUpgradeAnimation(button) {
+          // Sukuriame pixel art žaibus aplink taškų
+          createPixelLightning();
+          
+          // Animacijos pagal mygtuką
+          setTimeout(() => {
+              if (button === damageButton) {
+                  animateStatusValue('DMG', clickPower);
+              } else if (button === critButton) {
+                  animateStatusValue('CRIT', (critChance * 100).toFixed(1));
+              } else if (button === accuracyButton) {
+                  animateStatusValue('ACCURACY', ((1 - missChance) * 100).toFixed(1));
+              } else if (button === maxEnergyButton) {
+                  animateStatusValue('ENERGY', maxEnergy, true); // Energy specialus atvejis
+              } else if (button === passiveButton) {
+                  animateStatusValue('PASSIVE', (passiveUpgrades * 0.2).toFixed(1));
+              } else if (button === recoveryButton) {
+                  animateStatusValue('RECOVERY', (energyRecoveryTime / 1000).toFixed(1));
+              }
+          }, 100); // Truputį uždelsti po SUCCESS! pranešimo
+      }
+
+      function animateStatusValue(type, value, isEnergy = false) {
+          const statusContainer = document.getElementById('statusContainer');
+          let targetDiv;
+          
+          // Randame tinkamą div
+          const divs = statusContainer.children;
+          for (let div of divs) {
+              if (div.textContent.includes(type)) {
+                  targetDiv = div;
+                  break;
+              }
+          }
+          
+          if (targetDiv) {
+              if (isEnergy) {
+                  // Energy specialus atvejis - žali tik skaičiai
+                  targetDiv.innerHTML = `<span>🔋</span>ENERGY: <span class="green-upgrade">${energy}/${maxEnergy}</span>`;
+              } else if (type === 'DMG') {
+                  targetDiv.innerHTML = `<span>⚔️</span>DMG: <span class="green-upgrade">${value}</span>`;
+              } else if (type === 'CRIT') {
+                  targetDiv.innerHTML = `<span>💥</span>CRIT: <span class="green-upgrade">${value}%</span>`;
+              } else if (type === 'ACCURACY') {
+                  targetDiv.innerHTML = `<span>🎯</span>ACCURACY: <span class="green-upgrade">${value}%</span>`;
+              } else if (type === 'PASSIVE') {
+                  targetDiv.innerHTML = `<span>⚡</span>PASSIVE: 0.1 (<span class="green-upgrade">+${value}s faster</span>)`;
+              } else if (type === 'RECOVERY') {
+                  targetDiv.innerHTML = `<span>⏰</span>Energy Recovery Time: <span class="green-upgrade">${value}s</span>`;
+              } else if (type === 'LVL') {
+                  targetDiv.innerHTML = `<span>⬆️</span>LVL: <span class="green-upgrade">${value}</span>`;
+              }
+              
+              // Grąžinti į normalų vaizdą po 1 sekundės
+              setTimeout(() => {
+                  updateDisplay();
+              }, 1000);
+          }
+      }
+
+      function updateEnergyRecoveryDisplay() {
+          if (energy < maxEnergy) {
+              const now = Date.now();
+              const timeSinceLastRecovery = now - lastEnergyRecoveryTime;
+              const timeRemaining = Math.max(0, energyRecoveryInterval - timeSinceLastRecovery);
+              const progress = ((energyRecoveryInterval - timeRemaining) / energyRecoveryInterval) * 100;
+              
+              document.getElementById('energyRecoveryProgress').style.width = `${progress}%`;
+              document.getElementById('energyRecoveryTime').textContent = `${(timeRemaining / 1000).toFixed(1)}s`;
+          } else {
+              document.getElementById('energyRecoveryProgress').style.width = '0%';
+              document.getElementById('energyRecoveryTime').textContent = '0.0s';
+          }
+      }
+
+// Add hover effect for the dot
+canvas.addEventListener('mousemove', (event) => {
+    const rect = canvas.getBoundingClientRect();
+    const mouseX = event.clientX - rect.left;
+    const mouseY = event.clientY - rect.top;
+    
+    const distance = Math.sqrt((mouseX - dotX) ** 2 + (mouseY - dotY) ** 2);
+    if (distance <= dotSize) {
+        // Mouse is over the dot - make it slightly brighter
+        dotColor = '#333';
+    } else if (dotColor === '#333') {
+        // Mouse left the dot - restore original color
+        dotColor = '#000';
+    }
+});
+
+// Reset dot color when mouse leaves canvas
+canvas.addEventListener('mouseleave', () => {
+    if (dotColor === '#333') {
+        dotColor = '#000';
+    }
+});
+
+      canvas.addEventListener('click', (event) => {
+          if (energy >= 1) {
+              const rect = canvas.getBoundingClientRect();
+              const mouseX = event.clientX - rect.left;
+              const mouseY = event.clientY - rect.top;
+
+              // Calculate current dot size based on HP
+              const currentDotSize = dotSize;
+              
+              const distance = Math.sqrt((mouseX - dotX) ** 2 + (mouseY - dotY) ** 2);
+              if (distance <= currentDotSize) {
+                  energy -= 1;
+
+    // Flash effect when clicking the dot
+    dotColor = '#555';
+    setTimeout(() => {
+        if (dotColor === '#555') {
+            dotColor = '#000';
+        }
+    }, 100);
+
+                  for (let i = 0; i < 10; i++) {
+                      particles.push({
+                          x: dotX,
+                          y: dotY,
+                          vx: (Math.random() - 0.5) * 5,
+                          vy: (Math.random() - 0.5) * 5,
+                          color: Math.random() < 0.5 ? '#ffff99' : '#cc9900',
+                          life: 30
+                      });
+                  }
+
+                  if (checkTargetCollision()) {
+                      let damage = 0;
+                      let isCrit = false;
+                      let isMiss = false;
+
+                      // Combo sistema: kiekvienas sėkmingas klikas užpildo 10% juostos
+                      const dmgUpgrades = Math.floor((clickPower - 1) / 2);
+                      const comboRequirement = Math.max(1, 10 + dmgUpgrades - comboUpgrades);
+                      const comboGainPercent = 100 / comboRequirement; // 10% už kiekvieną sėkmingą kliką
+                      comboCharge = Math.min(100, comboCharge + comboGainPercent);
+                      
+                      if (comboCharge >= 100) {
+                          applyComboDamage();
+                          drawDot();
+                          updateDisplay();
+                          return;
+                      }
+
+                      if (Math.random() < missChance) {
+                          let angle = Math.random() * 2 * Math.PI;
+                          let speed = 0.8; // Sulėtintas greitis
+                          let vx = Math.cos(angle) * speed;
+                          let vy = Math.sin(angle) * speed;
+
+                          let offsetDistance = currentDotSize + 10;
+                          let startX = dotX + Math.cos(angle) * offsetDistance;
+                          let startY = dotY + Math.sin(angle) * offsetDistance;
+
+                          damageNumbers.push({ 
+                              value: 'MISS', 
+                              x: startX, 
+                              y: startY, 
+                              vx: vx,
+                              vy: vy,
+                              life: Math.floor(Math.random() * 50) + 90, // Ilgesnis gyvenimas 90-140 frames
+                              maxLife: Math.floor(Math.random() * 50) + 90,
+                              opacity: 1,
+                              crit: false, 
+                              miss: true,
+                              combo: false,
+                              zigzagOffset: 0,
+                              zigzagTimer: 0
+                          });
+                          isMiss = true;
+                      } else {
+                          let minDamage = Math.max(Math.floor(clickPower * 0.6), 1);
+                          let maxDamage = clickPower;
+                          damage = Math.floor(Math.random() * (maxDamage - minDamage + 1)) + minDamage;
+
+                          if (Math.random() < critChance) {
+                              damage *= Math.floor(2 + Math.random());
+                              isCrit = true;
+                              shakeDot();
+                              // Crit hit prideda 15% combo juostos
+                              comboCharge = Math.min(100, comboCharge + 15);
+                              // Išsaugome crit DMG rodymui
+                              lastDmgUpgrade = damage;
+                              dmgUpgradeShowTime = Date.now();
+                          }
+
+                          let angle = Math.random() * 2 * Math.PI;
+                          let speed = 0.8; // Sulėtintas greitis
+                          let vx = Math.cos(angle) * speed;
+                          let vy = Math.sin(angle) * speed;
+
+                          let offsetDistance = currentDotSize + 10;
+                          let startX = dotX + Math.cos(angle) * offsetDistance;
+                          let startY = dotY + Math.sin(angle) * offsetDistance;
+
+                          // PvP režime atakuojame priešą vietoj DOT taškų gavimo
+                          if (isPvPMode) {
+                              // Atakuojame priešą PvP metu
+                              pvpAttackEnemy(damage);
+                          } else {
+                              dots += Math.floor(damage);
+                              
+                              // Track total damage for drops
+                              totalDamageDealt += damage;
+                          }
+
+                          // Check if we should drop an item (much more frequently)
+                          if (totalDamageDealt - lastDropAt >= 50 + Math.floor(Math.random() * 100)) {
+                              lastDropAt = totalDamageDealt;
+                              
+                              // Higher drop chances
+                              const itemRoll = Math.random();
+                              let droppedItem;
+                              
+                              // Pixel Dust turi 40% šansą (dažniausias)
+                              if (itemRoll < 0.40) {
+                                  droppedItem = itemTypes.PIXEL_DUST;
+                              } else if (itemRoll < 0.60) {
+                                  droppedItem = itemTypes.HEALTH_POTION;
+                              } else if (itemRoll < 0.75) {
+                                  droppedItem = itemTypes.ENERGY_POTION;
+                              } else if (itemRoll < 0.85) {
+                                  droppedItem = itemTypes.ATOM;
+                              } else if (itemRoll < 0.95) {
+                                  droppedItem = itemTypes.HELIUM;
+                              } else {
+                                  droppedItem = itemTypes.DAMAGE_BOOST;
+                              }
+                              
+                              // Rodyti drop preview 2 sekundes
+                              showDropPreview(droppedItem);
+                              addItemToInventory(droppedItem);
+                              
+                              // Add a visual indicator that an item was dropped
+                              for (let i = 0; i < 20; i++) {
+                                  particles.push({
+                                      x: dotX,
+                                      y: dotY,
+                                      vx: (Math.random() - 0.5) * 8,
+                                      vy: (Math.random() - 0.5) * 8,
+                                      color: Math.random() < 0.5 ? '#ffff00' : '#00ffff',
+                                      life: 60
+                                  });
+                              }
+                          }
+                          
+                          // Ilgesnis gyvenimas visoms damage animacijoms
+                          const baseLife = Math.floor(Math.random() * 50) + 90; // 90-140 frames (1.5-2.3s)
+                          const critLifeBonus = isCrit ? 90 : 0; // +1.5 sekundės už crit
+                          
+                          damageNumbers.push({ 
+                              value: Math.floor(damage), 
+                              x: startX, 
+                              y: startY, 
+                              vx: vx,
+                              vy: vy,
+                              life: baseLife + critLifeBonus,
+                              maxLife: baseLife + critLifeBonus,
+                              opacity: 1,
+                              crit: isCrit, 
+                              miss: false,
+                              combo: false,
+                              zigzagOffset: 0,
+                              zigzagTimer: 0
+                          });
+
+                          xp += damage * 10;
+                          checkLevelUp();
+                      }
+                  } else {
+                      comboCharge = 0;
+                      dotColor = '#ff0000';
+                      dotColorChangeTime = Date.now();
+                  }
+                  drawDot();
+                  updateDisplay();
+              }
+          }
+      });
+
+      function createUpgradeHandler(button, costVar, action, costIncrease) {
+          let cost = costVar;
+          button.addEventListener('click', () => {
+              if (upgradeInProgress || isPvPMode) return; // Spam apsauga ir PvP blokavimas
+              if (dots >= cost) {
+                  upgradeInProgress = true;
+                  dots -= cost;
+                  let successChance = 0.4; // 40% sėkmės, 60% nesėkmės
+                  
+                  // PIRMIAU nusprendžiame rezultatą
+                  const willSucceed = Math.random() < successChance;
+                  
+                  // Pradedame taško animaciją su žinomu rezultatu
+                  startDotUpgradeAnimation(willSucceed, () => {
+                      if (willSucceed) {
+                          action();
+                          // Įsimename DMG upgrade'ą rodymui
+                          if (button === damageButton) {
+                              lastDmgUpgrade = clickPower;
+                              dmgUpgradeShowTime = Date.now();
+                          }
+                          cost = Math.floor(cost * costIncrease);
+                          if (button === damageButton) damageCost = cost;
+                          if (button === critButton) critCost = cost;
+                          if (button === accuracyButton) accuracyCost = cost;
+                          if (button === maxEnergyButton) maxEnergyCost = cost;
+                          if (button === passiveButton) passiveCost = cost;
+                          if (button === comboButton) comboCost = cost;
+                          totalSuccessfulUpgrades += 1; // Skaičiuojame kiekvieną sėkmingą upgrade
+                          
+                          // Reset failų po sėkmingo upgrade'o - TIK DMG, CRIT, ACCURACY
+                          if (button === damageButton) damageFailCount = 0;
+                          else if (button === critButton) critFailCount = 0;
+                          else if (button === accuracyButton) accuracyFailCount = 0;
+                          
+                          showSuccessMessage();
+                          showGreenUpgradeAnimation(button); // Žalia animacija sėkmingam upgrade
+                      } else {
+                          // Fail counter sistema - TIK DMG, CRIT, ACCURACY upgrade'ai
+                          if (button === damageButton && clickPower >= 4) {
+                              damageFailCount++;
+                              if (damageFailCount > 3) {
+                                  clickPower = Math.max(3, clickPower - 1); // Gali nukris iki 3 lygio
+                                  damageCost = Math.max(Math.floor(damageCost / 1.25), 10); // Kaina grįžta atgal
+                                  // Rodo penalty raudonai
+                                  lastDmgPenalty = clickPower;
+                                  dmgPenaltyShowTime = Date.now();
+                                  damageFailCount = 0; // Reset failų po baudos
+                              }
+                          } else if (button === critButton && (critChance * 100) >= 4) {
+                              critFailCount++;
+                              if (critFailCount > 3) {
+                                  critChance = Math.max(0.03, critChance - 0.01); // Gali nukris iki 3% lygio
+                                  critCost = Math.max(Math.floor(critCost / 1.25), 20); // Kaina grįžta atgal
+                                  critFailCount = 0; // Reset failų po baudos
+                              }
+                          } else if (button === accuracyButton && ((1 - missChance) * 100) >= 4) {
+                              accuracyFailCount++;
+                              if (accuracyFailCount > 3) {
+                                  missChance = Math.min(0.97, missChance + 0.01); // Gali nukris iki 3% accuracy lygio
+                                  accuracyCost = Math.max(Math.floor(accuracyCost / 1.25), 15); // Kaina grįžta atgal
+                                  accuracyFailCount = 0; // Reset failų po baudos
+                              }
+                          }
+                          showFailMessage();
+                      }
+                      updateDisplay();
+                      upgradeInProgress = false;
+                  });
+              }
+              // Neberodome "FAILED!" kai neturi pinigų
+          });
+      }
+
+      function startDotUpgradeAnimation(willSucceed, callback) {
+          const animationDuration = 2000; // Visada 2 sekundės
+          const failurePoint = willSucceed ? 1 : Math.random() * 0.8 + 0.1; // Failure tarp 10%-90%
+          const startTime = Date.now();
+          let lightningIntensity = 0;
+          lightningBolts = [];
+          
+          function createLightningBolt() {
+              const angle = Math.random() * Math.PI * 2;
+              const distance = 20 + Math.random() * 40;
+              const startX = dotX;
+              const startY = dotY;
+              const endX = dotX + Math.cos(angle) * distance;
+              const endY = dotY + Math.sin(angle) * distance;
+              
+              const segments = [];
+              const numSegments = 3 + Math.floor(Math.random() * 5);
+              
+              for (let i = 0; i <= numSegments; i++) {
+                  const t = i / numSegments;
+                  const x = startX + (endX - startX) * t + (Math.random() - 0.5) * 15;
+                  const y = startY + (endY - startY) * t + (Math.random() - 0.5) * 15;
+                  segments.push({ x, y });
+              }
+              
+              lightningBolts.push({
+                  segments: segments,
+                  life: 3 + Math.floor(Math.random() * 5),
+                  maxLife: 3 + Math.floor(Math.random() * 5),
+                  color: Math.random() < 0.33 ? '#00ff00' : (Math.random() < 0.5 ? '#0080ff' : '#ffff00')
+              });
+          }
+          
+          function animateDot() {
+              const elapsed = Date.now() - startTime;
+              const progress = elapsed / animationDuration;
+              
+              if (progress < 1.0) { // Visada vykdome iki pabaigos
+                  // Žaibavimo intensyvumo didėjimas
+                  lightningIntensity = Math.min(progress * 2, 1);
+                  
+                  // Sukuriame žaibus
+                  if (Math.random() < 0.1 + lightningIntensity * 0.4) {
+                      createLightningBolt();
+                  }
+                  
+                  // Nuolatinis taško mirksėjimas per visą animaciją
+                  if (Math.random() < 0.5 + lightningIntensity * 0.3) {
+                      if (lightningIntensity > 0.8) {
+                          // Galutinė stadija - žalia/geltona spalva
+                          dotColor = Math.random() < 0.5 ? '#00ff00' : '#ffff00';
+                      } else if (lightningIntensity > 0.4) {
+                          // Vidutinė stadija - mėlyna/žalia
+                          dotColor = Math.random() < 0.5 ? '#0080ff' : '#00ff80';
+                      } else {
+                          // Pradžia - tamsiai pilka
+                          dotColor = '#333';
+                      }
+                  } else {
+                      dotColor = '#000';
+                  }
+                  
+                  // Atnaujinome žaibus
+                  for (let i = lightningBolts.length - 1; i >= 0; i--) {
+                      lightningBolts[i].life--;
+                      if (lightningBolts[i].life <= 0) {
+                          lightningBolts.splice(i, 1);
+                      }
+                  }
+                  
+                  // Priverstas perpiešimas
+                  drawDot();
+                  
+                  upgradeAnimationId = requestAnimationFrame(animateDot);
+              } else {
+                  // Animacija baigta - sprendžiame rezultatą
+                  dotColor = '#000';
+                  lightningBolts = [];
+                  upgradeAnimationId = null;
+                  
+                  // Parodome rezultatą tik animacijos pabaigoje
+                  if (progress >= failurePoint) {
+                      // Sėkmė
+                      callback();
+                  } else {
+                      // Nesėkmė (nors šis atvejis retai atsitiks)
+                      callback();
+                  }
+              }
+          }
+          
+          animateDot();
+      }
+
+      createUpgradeHandler(damageButton, damageCost, () => { clickPower += 1; }, 1.25);
+      createUpgradeHandler(critButton, critCost, () => { critChance = Math.min(0.40, critChance + 0.005); }, 1.25);
+      createUpgradeHandler(accuracyButton, accuracyCost, () => { missChance = Math.max(0.10, missChance - 0.005); }, 1.25);
+      createUpgradeHandler(maxEnergyButton, maxEnergyCost, () => { 
+          maxEnergy += 1; 
+          energy = Math.min(energy + 1, maxEnergy); // Pridedu 1 energijos tašką kada padidėja max
+      }, 1.25);
+      
+      createUpgradeHandler(passiveButton, passiveCost, () => { 
+          passiveUpgrades += 1; // Didina upgrade'ų skaičių (mažina laiką)
+          // Passive rate lieka 0.1, tik laikas mažėja
+      }, 1.25);
+      
+      // HP ir Armor upgrade handler'iai
+      createUpgradeHandler(hpButton, hpUpgradeCost, () => { 
+          hpUpgrades += 1;
+          maxHp += 5; // +5 HP už kiekvieną upgrade
+          currentHp += 5; // Pridedame ir dabartinį HP
+          hpUpgradeCost = Math.floor(hpUpgradeCost * 1.5); // Kaina didėja 1.5x
+      }, 1);
+      
+      createUpgradeHandler(armorButton, armorUpgradeCost, () => { 
+          armorUpgrades += 1;
+          maxArmor += 1; // +1 Armor už kiekvieną upgrade
+          currentArmor += 1; // Pridedame ir dabartinį armor
+          armorUpgradeCost = Math.floor(armorUpgradeCost * 1.5); // Kaina didėja 1.5x
+      }, 1);
+      
+      createUpgradeHandler(comboButton, comboCost, () => { 
+          comboUpgrades += 1; // Sumažina combo reikalavimus -1 klikas
+      }, 1.25);
+
+      recoveryButton.addEventListener('click', () => {
+          if (upgradeInProgress || isPvPMode) return; // Spam apsauga ir PvP blokavimas
+          if (dots >= recoveryCost) {
+              upgradeInProgress = true;
+              dots -= recoveryCost;
+              const willSucceed = Math.random() < 0.4; // 40% šansa sėkmei
+              
+              // Pradedame taško animaciją su žinomu rezultatu
+              startDotUpgradeAnimation(willSucceed, () => {
+                  if (willSucceed) {
+                      energyRecoveryTime -= 200; // 0.2 sek. = 200 ms
+                      recoveryCost = Math.round(recoveryCost * 1.25);
+                      showSuccessMessage();
+                      showGreenUpgradeAnimation(recoveryButton); // Žalia animacija
+                  } else {
+                      showFailMessage();
+                  }
+                  updateDisplay();
+                  upgradeInProgress = false;
+              });
+          }
+          // Neberodome "FAILED!" kai neturi pinigų
+      });
+
+      function showSuccessMessage() {
+          successMessage.style.display = 'block';
+          setTimeout(() => {
+              successMessage.style.display = 'none';
+          }, 1000);
+      }
+
+      function showFailMessage() {
+          failMessage.style.display = 'block';
+          setTimeout(() => {
+              failMessage.style.display = 'none';
+          }, 1000);
+      }
+
+
+
+      function shakeScreen() {
+          canvas.style.transform = 'translate(5px, 5px)';
+          setTimeout(() => canvas.style.transform = 'translate(-5px, -5px)', 50);
+          setTimeout(() => canvas.style.transform = 'translate(5px, -5px)', 100);
+          setTimeout(() => canvas.style.transform = 'translate(-5px, 5px)', 150);
+          setTimeout(() => canvas.style.transform = 'translate(0, 0)', 200);
+      }
+
+      function shakeDot() {
+          if (isShakingDot) return;
+          isShakingDot = true;
+          let shakeCount = 0;
+          const shakeInterval = setInterval(() => {
+              shakeCount++;
+              const offset = shakeCount % 2 === 0 ? 2 : -2;
+              dotX = baseDotX + offset;
+              dotY = baseDotY + (shakeCount % 4 < 2 ? 2 : -2);
+              drawDot();
+              if (shakeCount >= 4) {
+                  clearInterval(shakeInterval);
+                  dotX = baseDotX;
+                  dotY = baseDotY;
+                  drawDot();
+                  isShakingDot = false;
+                  shakeScreen();
+              }
+          }, 50);
+      }
+
+      function recoverEnergy() {
+          if (energy < maxEnergy && !isPvPMode) { // Energija nereguoja per PvP
+              energy += 1;
+              lastEnergyRecoveryTime = Date.now();
+              energyRecoveryInterval = energyRecoveryTime;
+              updateDisplay();
+          }
+          setTimeout(recoverEnergy, energyRecoveryTime);
+      }
+      
+      // Armor regeneracijos funkcija - 1 armor kas 10 sekundžių
+      function recoverArmor() {
+          const currentTime = Date.now();
+          if (currentTime - lastArmorRegenTime >= 10000) { // 10 sekundžių
+              if (currentArmor < maxArmor && !isPvPMode) { // Armor nereguoja per PvP
+                  currentArmor += 1;
+                  updateDisplay();
+              }
+              lastArmorRegenTime = currentTime;
+          }
+          setTimeout(recoverArmor, 1000); // Tikrinama kas sekundę
+      }
+      setTimeout(recoverEnergy, energyRecoveryTime);
+      lastEnergyRecoveryTime = Date.now();
+      
+      // Paleisti armor regeneraciją
+      setTimeout(recoverArmor, 1000);
+      
+
+
+      function animate() {
+          drawDot();
+          updateTargets();
+          updateEnergyRecoveryDisplay();
+          
+          // Redraw inventory items that need animation
+          const slots = document.querySelectorAll('.inventory-slot');
+          slots.forEach((slot, index) => {
+              const item = inventory[index];
+              if (item && item.type.render) {
+                  const canvas = slot.querySelector('canvas');
+                  if (canvas) {
+                      const ctx = canvas.getContext('2d');
+                      ctx.clearRect(0, 0, canvas.width, canvas.height);
+                      
+                      // Pass animation frame for moving objects
+                      const animationFrame = Date.now() * 0.1;
+                      item.type.render(ctx, 5, 5, 40, 40, animationFrame);
+                      
+                      // Re-add count
+                      ctx.font = '8px "Press Start 2P"';
+                      ctx.fillStyle = 'white';
+                      ctx.fillRect(30, 30, 15, 15);
+                      ctx.fillStyle = 'black';
+                      ctx.fillText(item.count.toString(), 35, 42);
+                  }
+              } else if (item && item.type.color) {
+                  // Animated colored items in inventory
+                  const canvas = slot.querySelector('canvas');
+                  if (canvas) {
+                      const ctx = canvas.getContext('2d');
+                      ctx.clearRect(0, 0, canvas.width, canvas.height);
+                      
+                      const animationFrame = Date.now() * 0.1;
+                      const pulseScale = 0.9 + Math.sin(animationFrame * 0.1) * 0.1;
+                      const pulseAlpha = 0.7 + Math.sin(animationFrame * 0.15) * 0.3;
+                      
+                      const size = 30 * pulseScale;
+                      const offset = (40 - size) / 2 + 5;
+                      
+                      ctx.globalAlpha = pulseAlpha;
+                      ctx.fillStyle = item.type.color;
+                      ctx.fillRect(offset, offset, size, size);
+                      
+                      ctx.globalAlpha = 0.5;
+                      ctx.strokeStyle = item.type.color;
+                      ctx.lineWidth = 1;
+                      ctx.strokeRect(offset - 1, offset - 1, size + 2, size + 2);
+                      ctx.globalAlpha = 1;
+                      
+                      // Re-add count
+                      ctx.font = '8px "Press Start 2P"';
+                      ctx.fillStyle = 'white';
+                      ctx.fillRect(30, 30, 15, 15);
+                      ctx.fillStyle = 'black';
+                      ctx.fillText(item.count.toString(), 35, 42);
+                  }
+              }
+          });
+          
+          requestAnimationFrame(animate);
+      }
+
+      // Pagrindinis žaidimo loop
+      function gameLoop() {
+          drawDot();
+          
+          // Atnaujinti judančius objektus
+          for (let i = floatingTexts.length - 1; i >= 0; i--) {
+              const text = floatingTexts[i];
+              text.y -= 1;
+              text.life--;
+              if (text.life <= 0) {
+                  floatingTexts.splice(i, 1);
+              }
+          }
+          
+          // Atnaujinti kunai objektus
+          for (let i = kunaiObjects.length - 1; i >= 0; i--) {
+              const kunai = kunaiObjects[i];
+              kunai.x += kunai.vx;
+              kunai.y += kunai.vy;
+              kunai.rotation += kunai.rotationSpeed;
+              
+              // Zig-zag effect for COMBO kunai
+              if (kunai.combo) {
+                  kunai.zigzagTimer += 0.1;
+                  kunai.zigzagOffset = Math.sin(kunai.zigzagTimer) * 5;
+                  kunai.x += kunai.zigzagOffset;
+              }
+              
+              kunai.life--;
+              if (kunai.life <= 0) {
+                  kunaiObjects.splice(i, 1);
+              }
+          }
+          
+          updateEnergyRecoveryDisplay();
+          requestAnimationFrame(gameLoop);
+      }
+
+      // Initialize inventory
+      initInventory();
+      
+      // Pradžioje nėra dalelių - jos atsiras su lvl
+      
+      animate();
+      gameLoop(); // Pradėti pagrindinį žaidimo loop
+      updateDisplay();
+
+      // Move inventory button to a more visible position
+      document.body.appendChild(inventoryButton);
+  </script>
+</body>
+</html>
